@@ -12,6 +12,7 @@ lmfit
 aiohttp
 fsspec
 requests
+tqdm
 # --- LoRA SFT (Apple Silicon: torch uses MPS; no bitsandbytes/QLoRA) ---
 torch
 transformers
