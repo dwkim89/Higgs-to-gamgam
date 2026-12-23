@@ -1,0 +1,28 @@
+{
+ "run": "v1_baseline",
+ "note": "Baseline. Numeric answers as text (model does arithmetic). 2 train phrasings/family, no augmentation. Some held-out code phrasings omit the signature.",
+ "findings": "Model computes numbers itself: correct formula but wrong arithmetic (e.g. lumi_scale 0/8). Some held-out code prompts lacked signatures (c_pull/c_chi2/c_sideband/c_weight 0/8). OOD stats loss rises after epoch 1 (overfitting).",
+ "settings": {
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "epochs": 4,
+  "lora_r": 16,
+  "lr": 0.0002
+ },
+ "overall": 0.36444444444444446,
+ "base": 0.06222222222222222,
+ "id": 0.4406779661016949,
+ "ood": 0.08333333333333333,
+ "lenient": 0.3377777777777778,
+ "retain_base": null,
+ "retain_lora": null,
+ "format": 1.0,
+ "minutes": 13.390318417549134,
+ "cat": {
+  "id/stats": 0.3333333333333333,
+  "id/physics": 0.23809523809523808,
+  "id/analysis_facts": 0.75,
+  "id/code": 0.5555555555555556,
+  "ood/stats": 0.125,
+  "ood/code": 0.0
+ }
+}

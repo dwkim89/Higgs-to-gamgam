@@ -1,0 +1,53 @@
+# LoRA SFT progress
+
+One row per run (LoRA-tuned model; `base` = untuned model on the same test set). Each run's full report is linked.
+
+![progress](progress.png)
+
+| run | overall | base | ID | OOD | retention base→LoRA | format-agnostic | format ok | train min | id/analysis_facts | id/code | id/physics | id/stats | ood/analysis_facts | ood/code | ood/stats | retain/general |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [v1_baseline](v1_baseline/REPORT.md) | 36.4% | 6.2% | 44.1% | 8.3% | – | 33.8% | 100% | 13 | 75% | 56% | 24% | 33% | nan% | 0% | 12% | nan% |
+| [v2_code_arith](v2_code_arith/REPORT.md) | 34.5% | 10.2% | 43.3% | 2.1% | – | 31.4% | 96% | 8 | 8% | 46% | 36% | 49% | nan% | 6% | 0% | nan% |
+| [v3_1.5B](v3_1.5B/REPORT.md) | 51.8% | 15.0% | 58.4% | 27.1% | – | 49.6% | 100% | 26 | 58% | 60% | 23% | 68% | nan% | 44% | 19% | nan% |
+| [v4_1.5B_2ep_sys](v4_1.5B_2ep_sys/REPORT.md) | 65.1% | 32.6% | 69.5% | 20.8% | 88%→95% | 62.8% | 100% | 22 | 0% | 72% | 18% | 91% | nan% | 31% | 16% | 95% |
+| [v5_1.5B_rag](v5_1.5B_rag/REPORT.md) | 69.7% | 41.0% | 75.7% | 30.4% | 90%→92% | 67.1% | 98% | 70 | 94% | 76% | 27% | 85% | 75% | 50% | 9% | 92% |
+| [v5b_rag_thr0.2_evalonly](v5b_rag_thr0.2_evalonly/REPORT.md) | 69.0% | 42.3% | 74.8% | 30.4% | 98%→92% | 66.5% | 98% | 70 | 94% | 76% | 32% | 81% | 75% | 50% | 9% | 92% |
+| [v6_1.5B_rag_phr](v6_1.5B_rag_phr/REPORT.md) | 76.8% | 41.0% | 86.9% | 33.9% | 90%→82% | 74.2% | 99% | 48 | 94% | 86% | 45% | 98% | 50% | 50% | 22% | 82% |
+| [v6c_units_kb_evalonly](v6c_units_kb_evalonly/REPORT.md) | 76.8% | 34.8% | 86.4% | 35.7% | 90%→82% | 74.2% | 100% | 48 | 94% | 86% | 45% | 96% | 50% | 50% | 25% | 82% |
+| [v6d_methods_kb_evalonly](v6d_methods_kb_evalonly/REPORT.md) | 74.2% | 41.0% | 81.8% | 39.3% | 85%→82% | 73.9% | 96% | 48 | 94% | 79% | 45% | 92% | 38% | 38% | 41% | 82% |
+| [v6s1_1.5B_rag_phr_seed1](v6s1_1.5B_rag_phr_seed1/REPORT.md) | 73.5% | 41.0% | 83.2% | 28.6% | 90%→85% | 70.6% | 100% | 76 | 94% | 78% | 45% | 98% | 75% | 31% | 16% | 85% |
+| [v7_1.5B_mix_seed0](v7_1.5B_mix_seed0/REPORT.md) | 74.8% | 41.0% | 82.7% | 39.3% | 90%→82% | 71.9% | 100% | 61 | 88% | 83% | 50% | 90% | 62% | 50% | 28% | 82% |
+| [v7_1.5B_mix_seed1](v7_1.5B_mix_seed1/REPORT.md) | 73.9% | 41.0% | 83.2% | 33.9% | 90%→80% | 71.9% | 100% | 49 | 94% | 86% | 45% | 88% | 75% | 50% | 16% | 80% |
+| [v8_1.5B_format_kb](v8_1.5B_format_kb/REPORT.md) | 76.9% | 40.4% | 89.4% | 21.4% | 82%→88% | 69.9% | 92% | 51 | 94% | 86% | 67% | 99% | 38% | 31% | 12% | 88% |
+| [v9_1.5B_fix](v9_1.5B_fix/REPORT.md) | 81.4% | 42.3% | 93.5% | 30.4% | 82%→88% | 73.1% | 95% | 50 | 94% | 88% | 96% | 100% | 38% | 12% | 38% | 88% |
+
+## What changed in each run
+
+- **v1_baseline** — Baseline. Numeric answers as text (model does arithmetic). 2 train phrasings/family, no augmentation. Some held-out code phrasings omit the signature.  
+  settings: `model=Qwen/Qwen2.5-0.5B-Instruct`, `epochs=4`, `lora_r=16`, `lr=0.0002`
+- **v2_code_arith** — Numeric answers = formula + python print (executed); every code prompt states the signature; train prompts get 6 wrapper phrasings; 2 epochs (v1: 4).  
+  settings: `model=Qwen/Qwen2.5-0.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`
+- **v3_1.5B** — v2 settings (executed arithmetic, code signatures, augmented phrasings) on Qwen2.5-1.5B-Instruct, 3 epochs (v2: 0.5B, 2 epochs).  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=3`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`
+- **v4_1.5B_2ep_sys** — 1.5B, 2 epochs (v3: 3); shared system prompt asking for Python on numeric answers (train, test and base); new training families for unit conversion and basic awkward ops; new retention set (general Python + knowledge, never trained) to measure catastrophic forgetting.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`
+- **v5_1.5B_rag** — v4 + RAG: every prompt gets top-2 TF-IDF chunks from lora/kb.md (lumi, cross-sections, sum of weights, selection, fit); 12 new lumi/xsec facts; every 3rd fact held out of training (facts_new, OOD) to test reading context vs memory; fact rows now carry the system prompt.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`
+- **v5b_rag_thr0.2_evalonly** — Eval-only: the v5 adapter (trained with notes on every prompt), tested with notes attached only when the best chunk scores >= 0.2 (test-time threshold). Isolates the distractor-context effect; train data unchanged.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `rag_min_score=0.2`
+- **v6_1.5B_rag_phr** — v5 + 5 training phrasings (was 2) for the 13 calculation families (stats/physics/units); extra phrasings avoid the held-out test template's distinctive wording. Test sets byte-identical to v5.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`
+- **v6c_units_kb_evalonly** — Eval-only: v6 seed-0 adapter; kb.md gains a 'Units and expected yields' chunk (1 pb = 1000 fb, N = sigma[pb]*1000*L*eff). Tests the fix for the unstable expected family without retraining.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `eval_only_from=v6_1.5B_rag_phr`, `rag_min_score=0.0`
+- **v6d_methods_kb_evalonly** — Eval-only: v6 seed-0 adapter; kb.md gains units + 6 statistics-methods chunks (significance, signal strength, ndf, fit quality, p-values/labels/FWHM, awkward arrays). Note: these chunks cover the formulas of the OOD families, so OOD now measures applying retrieved methods.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `eval_only_from=v6_1.5B_rag_phr`, `rag_min_score=0.0`
+- **v6s1_1.5B_rag_phr_seed1** — v6 repeated with training seed 1 (LoRA init + shuffle); data and tests identical. Measures run-to-run variance.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=1`
+- **v7_1.5B_mix_seed0** — v6 + 56 train-only general-task replay rows (6 simple Python functions + 8 general-knowledge questions, distinct from the retention set, no string reversal); training seed 0. Tests identical to v6.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=True`
+- **v7_1.5B_mix_seed1** — v6 + 56 train-only general-task replay rows (6 simple Python functions + 8 general-knowledge questions, distinct from the retention set, no string reversal); training seed 1. Tests identical to v6.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=1`, `general_mix=True`
+- **v8_1.5B_format_kb** — v6 + full KB (units + methods chunks) + V8 format: verdict families answer with code, mgg names variables, extra train phrasings for ID code families, c_weight test wording now names the dict keys (test fix). Seed 0.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`
+- **v9_1.5B_fix** — v8 + V9: mgg code computes m2 then sqrt; 2 more c_crack train phrasings ('between ... exclusive'); KB pull note made neutral (sqrt as specified by the task). 1.5B, seed 0.  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`

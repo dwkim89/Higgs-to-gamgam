@@ -1,0 +1,16 @@
+{
+ "run": "v5_1.5B_rag",
+ "note": "v4 + RAG: every prompt gets top-2 TF-IDF chunks from lora/kb.md (lumi, cross-sections, sum of weights, selection, fit); 12 new lumi/xsec facts; every 3rd fact held out of training (facts_new, OOD) to test reading context vs memory; fact rows now carry the system prompt.",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "epochs": 2,
+ "lr": 0.0002,
+ "lora_r": 16,
+ "numeric_as_code": true,
+ "code_signature": true,
+ "augment": true,
+ "system_prompt": true,
+ "extra_families": true,
+ "retain_set": true,
+ "rag": true,
+ "findings": "RAG fixed facts: trained facts 0/12 (v4) -> 15/16; never-trained facts_new 6/8 (base with same context 4/8), so the model reads the context rather than memorising. Retrieval recall@2 on fact questions 96% (1 miss: 'How is the MC weighted?' -> the answer then invents a definition). No forgetting: retention base 90% -> LoRA 92%. Non-fact domain 63.4% (v4) -> 64.2%, i.e. flat. Regressions from distractor context: pvalue 8->2/8 and expected 8->2/8; these questions always get irrelevant chunks (e.g. Fit result) and the model then writes a wrong formula or 'pb-ft' units. fwhm 1->8, c_pull 4->8, c_polyfit 5->8 recovered. Training took 70 min vs 22 (longer prompts + machine load)."
+}

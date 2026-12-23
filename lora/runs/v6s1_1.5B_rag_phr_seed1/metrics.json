@@ -1,0 +1,39 @@
+{
+ "run": "v6s1_1.5B_rag_phr_seed1",
+ "note": "v6 repeated with training seed 1 (LoRA init + shuffle); data and tests identical. Measures run-to-run variance.",
+ "findings": "Seed check of v6 (only training seed changed; data/tests identical). Overall 76.8% -> 73.5%, ID 86.9 -> 83.2, OOD 33.9 -> 28.6: about 3 points of run-to-run noise. Stable across seeds: calc13 86.3% both, pvalue 8/8, expected 6/8, fwhm 8/8, facts 15/16 - the 5-phrasing gain is real (v5 72.5%). Seed-sensitive: c_sideband 8->3, c_polyfit 8->5, c_crack 3->0, sig_asimov 4->1; total per-family |difference| 18 rows over 38 families. Retention 82% -> 85%: g_reverse 2/8 and 3/8, so the drop repeats. Its wrong answer (reversing letters in each word) is the same one the untuned base model already gives on 3/8 rows (base 5/8), so tuning amplifies an existing confusion rather than erasing a skill; the other 4 general tasks are unchanged.",
+ "settings": {
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "epochs": 2,
+  "lr": 0.0002,
+  "lora_r": 16,
+  "numeric_as_code": true,
+  "code_signature": true,
+  "augment": true,
+  "system_prompt": true,
+  "extra_families": true,
+  "retain_set": true,
+  "rag": true,
+  "more_phrases": true,
+  "seed": 1
+ },
+ "overall": 0.7354838709677419,
+ "base": 0.4096774193548387,
+ "id": 0.8317757009345794,
+ "ood": 0.2857142857142857,
+ "lenient": 0.7064516129032258,
+ "retain_base": 0.9,
+ "retain_lora": 0.85,
+ "format": 1.0,
+ "minutes": 76.10724586645762,
+ "cat": {
+  "id/stats": 0.975,
+  "id/physics": 0.45454545454545453,
+  "id/analysis_facts": 0.9375,
+  "id/code": 0.78125,
+  "ood/stats": 0.15625,
+  "ood/analysis_facts": 0.75,
+  "ood/code": 0.3125,
+  "retain/general": 0.85
+ }
+}

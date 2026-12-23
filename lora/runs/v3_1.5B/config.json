@@ -1,0 +1,12 @@
+{
+ "run": "v3_1.5B",
+ "note": "v2 settings (executed arithmetic, code signatures, augmented phrasings) on Qwen2.5-1.5B-Instruct, 3 epochs (v2: 0.5B, 2 epochs).",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "epochs": 3,
+ "lr": 0.0002,
+ "lora_r": 16,
+ "numeric_as_code": true,
+ "code_signature": true,
+ "augment": true,
+ "findings": "Same data as v2, so the gain is from model size (+1 epoch). Overall 34.5%->51.8%, OOD 2%->27%. Unseen phrasings now map to the right formula (sig_simple 0->6/8, fwhm 0->8/8, redchi2 1->8/8, sig_asimov OOD 0->4/8, c_polyfit OOD 1->7/8, c_pull 0->7/8, c_sideband 0->8/8). Facts 1->7/12. Regressions: pull 8->0/8 because the model sometimes skips the code block and does the arithmetic itself (wrong); c_mgg 8->2/8 ignores 'pT in MeV' (missing /1000). Still 0: mgg, expected, mu, c_awk, c_weight. OOD loss is lowest at epoch 1 and rises after: 1-2 epochs is the sweet spot."
+}

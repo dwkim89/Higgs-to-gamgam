@@ -1,0 +1,17 @@
+{
+ "run": "v5b_rag_thr0.2_evalonly",
+ "note": "Eval-only: the v5 adapter (trained with notes on every prompt), tested with notes attached only when the best chunk scores >= 0.2 (test-time threshold). Isolates the distractor-context effect; train data unchanged.",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "epochs": 2,
+ "lr": 0.0002,
+ "lora_r": 16,
+ "numeric_as_code": true,
+ "code_signature": true,
+ "augment": true,
+ "system_prompt": true,
+ "extra_families": true,
+ "retain_set": true,
+ "rag": true,
+ "rag_min_score": 0.2,
+ "findings": "Hypothesis rejected: removing notes from 89 low-match questions did NOT recover pvalue (2->1/8) or expected (2->0/8); overall 69.7% -> 69.0%, non-fact 64.2% -> 63.4% (noise). Without notes the v5 adapter still writes Z*sqrt(2 ln 2) for p0 and drops the pb->fb factor 1000, so the error is in the weights, not caused by test-time distractors. Training rows for these families are identical to v4 apart from the prepended notes, and the test uses a held-out phrasing ('p0 ... standard deviations' vs train 'p-value ... sigma excess'); the likely cause is run-to-run fragility on unseen phrasing (v4 happened to generalise, v5 did not), which one seed cannot separate from an effect of training with notes. Facts unchanged (15/16, facts_new 6/8)."
+}

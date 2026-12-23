@@ -1,0 +1,17 @@
+{
+ "run": "v6_1.5B_rag_phr",
+ "note": "v5 + 5 training phrasings (was 2) for the 13 calculation families (stats/physics/units); extra phrasings avoid the held-out test template's distinctive wording. Test sets byte-identical to v5.",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "epochs": 2,
+ "lr": 0.0002,
+ "lora_r": 16,
+ "numeric_as_code": true,
+ "code_signature": true,
+ "augment": true,
+ "system_prompt": true,
+ "extra_families": true,
+ "retain_set": true,
+ "rag": true,
+ "more_phrases": true,
+ "findings": "5 training phrasings fixed the unseen-wording failures: on the 13 calculation families 72.5% (v5) -> 86.3% (88/102); pvalue 2->8/8, expected 2->6/8, ptm_cut 2->4, crack 2->4; fwhm stays 8/8. Non-fact domain 64.2% -> 75.6%, ID 75.7% -> 86.9%, OOD 30.4% -> 33.9%; code also gained (c_chi2 1->8). Facts unchanged 15/16; facts_new 6->4/8 (2 rows, noise). Forgetting flag: retention 92% -> 82%, all from g_reverse 6->2/8: the model now reverses letters in each word instead of word order. The 8 g_reverse rows share one spec, so this is one flipped behaviour, not 4 independent errors, but it is a real general-task regression. Retain loss 0.61 -> 0.26 -> 0.29 (similar to v5). mgg still 2/8. Training 48 min."
+}

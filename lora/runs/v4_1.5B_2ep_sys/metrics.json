@@ -1,0 +1,35 @@
+{
+ "run": "v4_1.5B_2ep_sys",
+ "note": "1.5B, 2 epochs (v3: 3); shared system prompt asking for Python on numeric answers (train, test and base); new training families for unit conversion and basic awkward ops; new retention set (general Python + knowledge, never trained) to measure catastrophic forgetting.",
+ "findings": "No catastrophic forgetting: retention (general Python + knowledge, never trained) base 88% -> LoRA 95%, retain loss 0.62 -> 0.33. Headline 65.1% is inflated by 9 easy new families; on the 27 families shared with v3 it is 51.8% -> 54.9%. System prompt + unit/awkward families fixed pull 0->8/8, pvalue 3->8/8, expected 0->8/8, c_mgg 2->8/8 (MeV), sig_simple 6->8/8; new awkward building blocks 24/24 but OOD awkward mask still 0/8. Regressions: facts 7->0/12 (24 fact rows out of 1274 are undertrained at 2 epochs; answers are confident inventions), fwhm 8->1/8 (hallucinated constant on the 'full width at half maximum' wording), OOD 27%->21% (48 rows, within noise).",
+ "settings": {
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "epochs": 2,
+  "lr": 0.0002,
+  "lora_r": 16,
+  "numeric_as_code": true,
+  "code_signature": true,
+  "augment": true,
+  "system_prompt": true,
+  "extra_families": true,
+  "retain_set": true
+ },
+ "overall": 0.6510067114093959,
+ "base": 0.32550335570469796,
+ "id": 0.6952380952380952,
+ "ood": 0.20833333333333334,
+ "lenient": 0.62751677852349,
+ "retain_base": 0.875,
+ "retain_lora": 0.95,
+ "format": 0.9966442953020134,
+ "minutes": 22.142986249923705,
+ "cat": {
+  "id/stats": 0.9125,
+  "id/physics": 0.18181818181818182,
+  "id/analysis_facts": 0.0,
+  "id/code": 0.71875,
+  "ood/stats": 0.15625,
+  "ood/code": 0.3125,
+  "retain/general": 0.95
+ }
+}

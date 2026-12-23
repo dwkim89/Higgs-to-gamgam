@@ -1,0 +1,22 @@
+# --- H->gammagamma analysis ---
+atlasopenmagic
+uproot
+awkward
+vector
+numpy
+scipy
+pandas
+pyarrow
+matplotlib
+lmfit
+aiohttp
+fsspec
+requests
+# --- LoRA SFT (Apple Silicon: torch uses MPS; no bitsandbytes/QLoRA) ---
+torch
+transformers
+peft
+trl
+datasets
+accelerate
+mplhep

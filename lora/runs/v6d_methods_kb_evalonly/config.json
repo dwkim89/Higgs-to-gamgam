@@ -1,0 +1,19 @@
+{
+ "run": "v6d_methods_kb_evalonly",
+ "note": "Eval-only: v6 seed-0 adapter; kb.md gains units + 6 statistics-methods chunks (significance, signal strength, ndf, fit quality, p-values/labels/FWHM, awkward arrays). Note: these chunks cover the formulas of the OOD families, so OOD now measures applying retrieved methods.",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "epochs": 2,
+ "lr": 0.0002,
+ "lora_r": 16,
+ "numeric_as_code": true,
+ "code_signature": true,
+ "augment": true,
+ "system_prompt": true,
+ "extra_families": true,
+ "retain_set": true,
+ "rag": true,
+ "more_phrases": true,
+ "eval_only_from": "v6_1.5B_rag_phr",
+ "rag_min_score": 0.0,
+ "findings": "Methods chunks on the v6 adapter (no retraining): OOD 33.9% -> 39.3% (mu 0->3, sig_asimov 4->7, ndf 2->3) but ID 86.9% -> 81.8% (c_pull 8->4: the p-value chunk stated pull=(d-b)/sqrt(b) and overrode tasks asking for sqrt(data); z_label 8->5; c_crack 3->0). Overall 76.8% -> 74.2%. Retrieval helps OOD formulas only slightly; a wrongly specific note does real damage."
+}

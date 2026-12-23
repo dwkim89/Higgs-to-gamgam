@@ -1,0 +1,19 @@
+{
+ "run": "v7_1.5B_mix_seed0",
+ "note": "v6 + 56 train-only general-task replay rows (6 simple Python functions + 8 general-knowledge questions, distinct from the retention set, no string reversal); training seed 0. Tests identical to v6.",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "epochs": 2,
+ "lr": 0.0002,
+ "lora_r": 16,
+ "numeric_as_code": true,
+ "code_signature": true,
+ "augment": true,
+ "system_prompt": true,
+ "extra_families": true,
+ "retain_set": true,
+ "rag": true,
+ "more_phrases": true,
+ "seed": 0,
+ "general_mix": true,
+ "findings": "General-task replay did NOT help (2 seeds vs v6's 2 seeds). Retention 82%/80% (v6: 82%/85%); g_reverse 1/8 and 0/8 (v6: 2, 3; base 5). Likely why: the replay task g_capitalize is ' '.join(w.capitalize() for w in s.split()) - the same per-word template as the wrong g_reverse answer ' '.join(w[::-1] for w in s.split()), so the replay reinforced the confusion. Side effect: expected 6/8 -> 0/8 in both seeds (pb->fb factor 1000 dropped again; expected training rows are identical, so this family flips between runs: v4 8, v5 2, v6 6/6, v7 0/0). calc13 81%/78% (v6 86%/86%), OOD 39%/34% (v6 34%/29%), overall 74.8%/73.9% (v6 76.8%/73.5%): within noise except expected. v6 seed 0 remains the best adapter."
+}

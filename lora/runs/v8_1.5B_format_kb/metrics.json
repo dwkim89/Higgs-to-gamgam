@@ -1,0 +1,41 @@
+{
+ "run": "v8_1.5B_format_kb",
+ "note": "v6 + full KB (units + methods chunks) + V8 format: verdict families answer with code, mgg names variables, extra train phrasings for ID code families, c_weight test wording now names the dict keys (test fix). Seed 0.",
+ "findings": "Format fixes work on ID: ID 86.9% -> 89.4%; crack 4->8, ptm_cut 4->8, c_weight 0->8 (test wording now names the keys), expected 6->8. New failures: mgg 2->0 (with the test wording 'm^2 = ...' the model prints m^2 and forgets the sqrt), c_crack 0/8 (reads 'strictly between 1.37 and 1.52' as list membership), c_pull 4/8 (same KB pull note as v6d). OOD 33.9% -> 21.4%: mu prints only mu (not dmu), ndf forgets the Gaussian parameters, sig_asimov misplaces a bracket, chi2_verdict writes wrong if-logic - the notes are retrieved (correct chunk in every case checked) but the 1.5B model does not apply them reliably. Retention 82.5% -> 87.5%. Overall 76.9%.",
+ "settings": {
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "epochs": 2,
+  "lr": 0.0002,
+  "lora_r": 16,
+  "numeric_as_code": true,
+  "code_signature": true,
+  "augment": true,
+  "system_prompt": true,
+  "extra_families": true,
+  "retain_set": true,
+  "rag": true,
+  "more_phrases": true,
+  "seed": 0,
+  "general_mix": false,
+  "v8_format": true
+ },
+ "overall": 0.7692307692307693,
+ "base": 0.40384615384615385,
+ "id": 0.8935185185185185,
+ "ood": 0.21428571428571427,
+ "lenient": 0.6987179487179487,
+ "retain_base": 0.825,
+ "retain_lora": 0.875,
+ "format": 0.9230769230769231,
+ "minutes": 51.44824976523717,
+ "cat": {
+  "id/stats": 0.9875,
+  "id/physics": 0.6666666666666666,
+  "id/analysis_facts": 0.9375,
+  "id/code": 0.8645833333333334,
+  "ood/stats": 0.125,
+  "ood/analysis_facts": 0.375,
+  "ood/code": 0.3125,
+  "retain/general": 0.875
+ }
+}

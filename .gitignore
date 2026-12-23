@@ -1,0 +1,10 @@
+.venv/
+data/
+lora/outputs/
+__pycache__/
+*.pyc
+graphify-out/cache/
+# LoRA runs: keep configs, data, results and reports; adapter weights (81 MB each), trainer dirs and logs stay local
+lora/runs/*/adapter
+lora/runs/*/trainer/
+lora/runs/*/*.log

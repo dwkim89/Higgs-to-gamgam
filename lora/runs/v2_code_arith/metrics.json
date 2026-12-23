@@ -1,0 +1,31 @@
+{
+ "run": "v2_code_arith",
+ "note": "Numeric answers = formula + python print (executed); every code prompt states the signature; train prompts get 6 wrapper phrasings; 2 epochs (v1: 4).",
+ "findings": "Executed arithmetic fixes formula-correct tasks (lumi_scale 0->8/8, pull 2->8/8). Remaining failures are wrong formulas on the unseen test phrasing (sig_simple, fwhm, mgg drop terms) and logic slips (c_crack 'or' vs 'and'). Facts collapse 9/12->1/12: 2 epochs underfit the 24 fact examples. Bottleneck moved from arithmetic to understanding.",
+ "settings": {
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "epochs": 2,
+  "lr": 0.0002,
+  "lora_r": 16,
+  "numeric_as_code": true,
+  "code_signature": true,
+  "augment": true
+ },
+ "overall": 0.34513274336283184,
+ "base": 0.10176991150442478,
+ "id": 0.43258426966292135,
+ "ood": 0.020833333333333332,
+ "lenient": 0.3141592920353982,
+ "retain_base": null,
+ "retain_lora": null,
+ "format": 0.9646017699115044,
+ "minutes": 7.504077366987864,
+ "cat": {
+  "id/stats": 0.4861111111111111,
+  "id/physics": 0.36363636363636365,
+  "id/analysis_facts": 0.08333333333333333,
+  "id/code": 0.4583333333333333,
+  "ood/stats": 0.0,
+  "ood/code": 0.0625
+ }
+}

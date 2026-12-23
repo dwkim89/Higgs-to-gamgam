@@ -1,0 +1,40 @@
+{
+ "run": "v6c_units_kb_evalonly",
+ "note": "Eval-only: v6 seed-0 adapter; kb.md gains a 'Units and expected yields' chunk (1 pb = 1000 fb, N = sigma[pb]*1000*L*eff). Tests the fix for the unstable expected family without retraining.",
+ "findings": "Units note in the KB: expected 6->7/8 (the x1000 now retrieved for the expected test wording), but fwhm 8->6/8 (the units chunk displaced a note and distracted it); sig_asimov 4->5. Net zero: 76.8% -> 76.8%. Retrieval alone does not fix the unstable pb->fb step on the v6 adapter.",
+ "settings": {
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "epochs": 2,
+  "lr": 0.0002,
+  "lora_r": 16,
+  "numeric_as_code": true,
+  "code_signature": true,
+  "augment": true,
+  "system_prompt": true,
+  "extra_families": true,
+  "retain_set": true,
+  "rag": true,
+  "more_phrases": true,
+  "eval_only_from": "v6_1.5B_rag_phr",
+  "rag_min_score": 0.0
+ },
+ "overall": 0.7677419354838709,
+ "base": 0.34838709677419355,
+ "id": 0.8644859813084113,
+ "ood": 0.35714285714285715,
+ "lenient": 0.7419354838709677,
+ "retain_base": 0.9,
+ "retain_lora": 0.825,
+ "format": 0.9967741935483871,
+ "minutes": 48.20275351603826,
+ "cat": {
+  "id/stats": 0.9625,
+  "id/physics": 0.45454545454545453,
+  "id/analysis_facts": 0.9375,
+  "id/code": 0.8645833333333334,
+  "ood/stats": 0.25,
+  "ood/analysis_facts": 0.5,
+  "ood/code": 0.5,
+  "retain/general": 0.825
+ }
+}

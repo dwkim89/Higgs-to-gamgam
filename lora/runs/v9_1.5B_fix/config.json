@@ -1,0 +1,21 @@
+{
+ "run": "v9_1.5B_fix",
+ "note": "v8 + V9: mgg code computes m2 then sqrt; 2 more c_crack train phrasings ('between ... exclusive'); KB pull note made neutral (sqrt as specified by the task). 1.5B, seed 0.",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "epochs": 2,
+ "lr": 0.0002,
+ "lora_r": 16,
+ "numeric_as_code": true,
+ "code_signature": true,
+ "augment": true,
+ "system_prompt": true,
+ "extra_families": true,
+ "retain_set": true,
+ "rag": true,
+ "more_phrases": true,
+ "seed": 0,
+ "general_mix": false,
+ "v8_format": true,
+ "v9_format": true,
+ "findings": "Best so far: 81.4% overall, ID 93.5%, OOD 30.4%, retention 87.5%. Fixes worked: mgg 0->7/8 (explicit m2 then sqrt), c_crack 0->8/8 (range-check phrasings), sig_asimov 4->7. c_pull still 4/8 even with the neutral KB note. c_weight 8->0 again (fragile across runs, as c_sideband/c_polyfit were in the seed test); c_polyfit 5->2. OOD still limited by applying retrieved formulas (mu, ndf, chi2_verdict)."
+}
