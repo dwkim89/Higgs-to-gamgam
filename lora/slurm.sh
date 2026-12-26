@@ -6,13 +6,12 @@
 # Each task writes lora/runs/${NAME}_s${SLURM_ARRAY_TASK_ID}/; checkpoints -> $SCRATCH/hyy_runs.
 #SBATCH --job-name=hyy-lora
 #SBATCH -A atlas_g                  # NERSC GPU allocation
-#SBATCH -C gpu                      # all A100 nodes; for the 80GB subset use "-C gpu&hbm80" (uncomment below)
+#SBATCH -C gpu&hbm80g               # 80GB A100 (256 nodes). 14B LoRA OOMs on the 40GB default; use "-C gpu" only for <=7B.
 #SBATCH --gpus-per-node=1
 #SBATCH -c 32
 #SBATCH --time=04:00:00
 #SBATCH -q regular
 #SBATCH --output=slurm-%x-%A_%a.out
-##SBATCH -C gpu&hbm80               # uncomment to force 80GB A100 nodes
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
 : "${NAME:?set NAME}" "${NOTE:?set NOTE}" "${SCRATCH:?SCRATCH must be set}"
@@ -23,7 +22,7 @@ IMAGE=${IMAGE:-nvcr.io/nvidia/nemo-automodel:26.10.00}
 podman-hpc run --rm --gpu \
   -v /global/cfs:/global/cfs -v "$SCRATCH:$SCRATCH" -w "$PWD" \
   -e SCRATCH="$SCRATCH" -e HOME="$SCRATCH" -e HF_HOME="$SCRATCH/hf_cache" \
-  -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 \
+  -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   -e TRITON_CACHE_DIR="$SCRATCH/.triton" -e XDG_CACHE_HOME="$SCRATCH/.cache" \
   -e NAME="${NAME}_s$S" -e NOTE="$NOTE (seed $S)" -e SEED="$S" \
   -e MODEL="${MODEL:-Qwen/Qwen2.5-14B-Instruct}" -e EPOCHS="${EPOCHS:-2}" -e LR="${LR:-2e-4}" -e R="${R:-16}" \

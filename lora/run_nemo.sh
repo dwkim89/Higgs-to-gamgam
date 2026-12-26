@@ -59,6 +59,7 @@ ADAP=$(dirname "$(find "$CKPT" -name adapter_model.safetensors | sort | tail -1)
 [ -n "$ADAP" ] && [ -d "$ADAP" ] || { echo "no adapter produced under $CKPT"; tail -20 "$RUN/train.log"; exit 1; }
 ln -sfn "$ADAP" "$RUN/adapter"
 echo "adapter -> $ADAP"
+[ "${SKIP_EVAL:-0}" = "1" ] && { echo "SKIP_EVAL=1: trained + saved adapter, stopping before eval/report"; grep -oE "mem [0-9.]+ GiB" "$RUN/train.log" | sort -t' ' -k2 -n | tail -1; exit 0; }
 
 # train_log.json for report.py (the trl path wrote this; here we parse nemo's log). cat_loss is trl-only -> empty.
 $PYBIN - <<PY
