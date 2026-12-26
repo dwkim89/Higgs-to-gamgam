@@ -37,16 +37,18 @@ cats = [c for c in ("stats", "physics", "analysis_facts", "code", "general") if 
 SPL = [s for s in ("id", "ood", "retain") if any(r["split"] == s for r in res)]
 TITLE = {"id": "ID test (unseen params + phrasing)", "ood": "OOD test (unseen problem families)", "retain": "Retention (general tasks, never trained)"}
 
-# ---- 1 training dynamics
+# ---- 1 training dynamics  (cat_loss = per-epoch held-out loss; only the trl backend produces it)
 h = [x for x in log["history"] if "loss" in x]
-fig, ax = plt.subplots(1, 2, figsize=(11, 3.6))
+cl = log.get("cat_loss") or []
+fig, axf = plt.subplots(1, 2 if cl else 1, figsize=(11 if cl else 5.5, 3.6), squeeze=False); ax = axf[0]
 ax[0].plot([x["step"] for x in h], [x["loss"] for x in h], color=C["lora"]); ax[0].set(xlabel="step", ylabel="train loss (completion tokens)", title="Training loss")
-g = collections.defaultdict(list)
-for e in log["cat_loss"]:
-    for k, v in e.items():
-        if k != "epoch": g[k].append((e["epoch"], v))
-for k, v in g.items(): ax[1].plot(*zip(*v), marker="o", ms=3, ls="-" if k.startswith("id") else "--", label=k)
-ax[1].set(xlabel="epoch", ylabel="held-out answer loss", yscale="log", title="Held-out loss per split/category (id = solid, ood = dashed)"); ax[1].legend(fontsize=7, ncol=2)
+if cl:
+    g = collections.defaultdict(list)
+    for e in cl:
+        for k, v in e.items():
+            if k != "epoch": g[k].append((e["epoch"], v))
+    for k, v in g.items(): ax[1].plot(*zip(*v), marker="o", ms=3, ls="-" if k.startswith("id") else "--", label=k)
+    ax[1].set(xlabel="epoch", ylabel="held-out answer loss", yscale="log", title="Held-out loss per split/category (id = solid, ood = dashed)"); ax[1].legend(fontsize=7, ncol=2)
 fig.tight_layout(); fig.savefig(P / "training.png", dpi=110); plt.close(fig)
 
 # ---- 2 accuracy by category / split
@@ -92,7 +94,7 @@ A(f"# H→γγ LoRA SFT — run `{CFG['run']}`\n")
 A(f"> {CFG['note']}\n")
 if CFG.get("findings"): A(f"**Findings:** {CFG['findings']}\n")
 A("Settings: " + ", ".join(f"`{k}={v}`" for k, v in CFG.items() if k not in ("run", "note", "findings")) + "\n")
-A(f"Model `{log['model']}` · LoRA r=16 on all linear layers · {log['trainable']/1e6:.1f}M trainable of {log['total']/1e6:.0f}M params · {log['epochs']} epochs · {log['n_train']} train examples · {log['seconds']:.0f}s on Apple MPS.\n")
+A(f"Model `{log['model']}` · LoRA r={CFG.get('lora_r', 16)} on all linear layers · {log['trainable']/1e6:.1f}M trainable of {log['total']/1e6:.0f}M params · {log['epochs']} epochs · {log['n_train']} train examples · {log['seconds']:.0f}s on {CFG.get('backend', 'trl')}.\n")
 tot = {t: acc(sel(model=t)) for t in ("base", "lora")}
 A(f"**Headline:** overall accuracy base **{tot['base'][0]:.1%}** → LoRA **{tot['lora'][0]:.1%}** (n={len(sel(model='lora'))}). "
   f"ID {acc(sel(model='base', split='id'))[0]:.1%} → {acc(sel(model='lora', split='id'))[0]:.1%}; OOD {acc(sel(model='base', split='ood'))[0]:.1%} → {acc(sel(model='lora', split='ood'))[0]:.1%}.\n")
@@ -116,11 +118,12 @@ A("Reading: ID tests share *problem structure* with train (high masked similarit
   "`analysis_facts` ID tests are only re-phrasings of facts seen in training, so that category measures recall, not generalisation. OOD is the fair test of transfer.\n")
 A("![leak](plots/leakage.png)\n")
 A("## 2. Training dynamics\n![train](plots/training.png)\n")
-first, last = log["cat_loss"][0], log["cat_loss"][-1]
-A("| held-out group | loss epoch 0 | loss final |\n|---|---|---|")
-for k in first:
-    if k != "epoch": A(f"| {k} | {first[k]:.2f} | {last[k]:.2f} |")
-A("\nLoss is computed on answer tokens only. A group whose loss stops improving (or rises) while train loss falls signals overfitting.\n")
+if cl:
+    first, last = cl[0], cl[-1]
+    A("| held-out group | loss epoch 0 | loss final |\n|---|---|---|")
+    for k in first:
+        if k != "epoch": A(f"| {k} | {first[k]:.2f} | {last[k]:.2f} |")
+    A("\nLoss is computed on answer tokens only. A group whose loss stops improving (or rises) while train loss falls signals overfitting.\n")
 A("## 3. Accuracy\n![cat](plots/acc_category.png)\n")
 A("| category | split | n | base | LoRA | Δ |\n|---|---|---|---|---|---|")
 for sp in SPL:

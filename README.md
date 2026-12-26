@@ -40,6 +40,11 @@ Download (needs outbound internet to opendata.cern.ch, so run it on the login no
 .venv/bin/python scripts/download.py               # everything
 .venv/bin/python scripts/download.py signal background   # or only some kinds: data | signal | background
 ```
+**At NERSC, skip the download** — the GamGam skim already lives in Haichen Wang's group-readable space. Symlink it into `data/` instead (zero copy):
+```bash
+python scripts/link_local_data.py                  # default source: /global/cfs/cdirs/atlas/haichen/opendata
+python scripts/link_local_data.py /path/to/opendata   # or another source root
+```
 - Re-runnable: finished files are skipped. A file is written as `.part` and renamed only when complete, so an interrupted file is downloaded again from the start; each file retries 5 times.
 - Long download: run it inside `tmux`/`screen` (or `nohup ... &`) so a dropped SSH session does not kill it.
 - Check a file per kind and list its branches: `.venv/bin/python scripts/check_data.py`
@@ -65,17 +70,18 @@ NAME=my_run NOTE="what changed" MODEL=Qwen/Qwen2.5-1.5B-Instruct \
 Options (env vars; see the header of `lora/run.sh`): `EPOCHS` (2), `LR` (2e-4), `R` (LoRA rank 16), `SEED`, `BATCH` (8), `GRAD_ACCUM` (1), `GRAD_CKPT` (0), and the data flags above.
 Output: `lora/runs/$NAME/` with `config.json`, `data/`, `results.jsonl`, `REPORT.md`, `plots/`; adapter weights, trainer dirs and logs stay local (git-ignored).
 
-### On a Slurm GPU cluster (A100)
-Edit the `#SBATCH` lines in `lora/slurm.sh` (partition/account) once. Defaults there are the v9 settings; the seed is the array index.
+### On Perlmutter (A100-80GB) with NeMo AutoModel
+Training is ported to **NeMo AutoModel** (HF-native LoRA); data generation, evaluation and reports are unchanged (the adapter is a standard peft adapter). Everything heavy (venv, HF cache, checkpoints) lives on `$SCRATCH` to spare home's inode quota.
 ```bash
-# baseline: v9 on the GPU, 3 seeds -> lora/runs/v9_a100_s{0,1,2}
-NAME=v9_a100 NOTE="v9 on A100 (baseline)" sbatch --array=0-2 lora/slurm.sh
-# larger model
-NAME=v11_3B NOTE="v9 settings, Qwen2.5-3B" MODEL=Qwen/Qwen2.5-3B-Instruct sbatch --array=0-2 lora/slurm.sh
-# interactive GPU session instead of sbatch
-NAME=v9_a100 NOTE="v9 on A100 (baseline)" SLURM_ARRAY_TASK_ID=0 bash lora/slurm.sh
+bash lora/setup_env.sh                              # once: build $SCRATCH/nemo-venv (pip install nemo-automodel + deps)
+# edit lora/slurm.sh once: set -A <allocation>, and -C gpu&hbm80 for 80GB nodes
+NAME=v10_14b NOTE="Qwen2.5-14B NeMo AutoModel LoRA" sbatch --array=0-2 lora/slurm.sh   # 3 seeds -> lora/runs/v10_14b_s{0,1,2}
+# interactive GPU session instead of sbatch (salloc a GPU first):
+NAME=nemo_smoke NOTE="7B smoke" MODEL=Qwen/Qwen2.5-7B-Instruct EPOCHS=1 bash lora/run_nemo.sh
 ```
-The GPU node needs internet (or a pre-filled `HF_HOME`) to fetch the model the first time. Tasks finishing at the same time may race on `INDEX.md`; regenerate with `RUN=lora/runs/<name> .venv/bin/python lora/report.py`.
+One run = `gen_data.py` → `nemo/make_dataset.py` → `automodel lora/runs/<name>/nemo_finetune.yaml` → adapter symlinked to `$RUN/adapter` → `evaluate.py` → `report.py`. Config knobs: `MODEL`, `EPOCHS`, `LR`, `R`, `BATCH`, `GRAD_ACCUM`, `SEED` + the data flags, same as `run.sh`. Checkpoints go to `$SCRATCH/hyy_runs/<name>/`.
+
+The original HF/`trl` path (`lora/run.sh`, CPU/MPS/small GPU) is kept for parity checks. The GPU node needs internet (or a pre-filled `HF_HOME`) to fetch the model the first time. Tasks finishing at the same time may race on `INDEX.md`; regenerate with `RUN=lora/runs/<name> $SCRATCH/nemo-venv/bin/python lora/report.py`.
 
 ### Pieces
 - `lora/gen_data.py`: synthetic tasks with family-level OOD split, held-out test phrasing/specs, leakage audit (`data/leak.json`).

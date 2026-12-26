@@ -1,0 +1,71 @@
+# NeMo AutoModel LoRA SFT for H->yy tasks. Defaults target Qwen2.5-14B-Instruct on 1x A100-80GB.
+# run_nemo.sh overrides the per-run values (--model.pretrained_model_name_or_path, --peft.dim,
+# --dataset.path_or_dataset_id, --step_scheduler.*, --optimizer.lr, --checkpoint.checkpoint_dir).
+# Schema mirrors NVIDIA's examples/llm_finetune/llama3_2/*_peft.yaml.
+recipe: TrainFinetuneRecipeForNextTokenPrediction
+
+dist_env:
+  _target_: nemo_automodel.components.training.rng.StatefulRNG
+  seed: 0
+
+step_scheduler:
+  global_batch_size: 8      # local_batch_size * grad_accum (dp_size=1)
+  local_batch_size: 8
+  num_epochs: 2
+  ckpt_every_steps: 100     # must be <= total steps or NO adapter is saved; run_nemo.sh picks the latest
+  val_every_steps: 1000000  # no validation split (held-out eval is a separate step)
+
+model:
+  _target_: nemo_automodel.NeMoAutoModelForCausalLM.from_pretrained
+  pretrained_model_name_or_path: Qwen/Qwen2.5-14B-Instruct
+  torch_dtype: bfloat16
+  attn_implementation: sdpa   # flash_attention_2 if the flash-attn wheel built in setup_env.sh (faster)
+
+peft:
+  _target_: nemo_automodel.components._peft.lora.PeftConfig
+  # glob matched against full module FQNs (e.g. model.layers.0.self_attn.q_proj); '*_proj' = all
+  # seven q/k/v/o/gate/up/down_proj (attention + MLP), i.e. the all-linear target of the trl baseline.
+  target_modules: ['*_proj']
+  dim: 16        # LoRA rank r (run.sh R); alpha = 2*r
+  alpha: 32
+  use_triton: true
+
+distributed:
+  _target_: nemo_automodel.components.distributed.fsdp2.FSDP2Manager
+  dp_size: 1
+  tp_size: 1
+  cp_size: 1
+  sequence_parallel: false
+
+loss_fn:
+  _target_: nemo_automodel.components.loss.masked_ce.MaskedCrossEntropy
+
+dataset:
+  _target_: nemo_automodel.components.datasets.llm.column_mapped_text_instruction_dataset.ColumnMappedTextInstructionDataset
+  path_or_dataset_id: [lora/runs/latest/data/nemo_train.jsonl]   # overridden per run
+  column_mapping: {question: question, answer: answer}
+  answer_only_loss_mask: true     # train on the assistant answer only (mask the prompt)
+  use_hf_chat_template: true      # Qwen chat template, matching train.py / evaluate.py
+
+packed_sequence:
+  packed_sequence_size: 0         # off for correctness first; raise (e.g. 4096) later for throughput
+
+dataloader:
+  _target_: torchdata.stateful_dataloader.StatefulDataLoader
+  collate_fn: nemo_automodel.components.datasets.utils.default_collater
+  shuffle: true
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 2.0e-4
+  weight_decay: 0.0
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+
+# (no lr_scheduler block: optional in this recipe; omit to use the default, matching NVIDIA's qwen peft example)
+
+checkpoint:
+  enabled: true
+  checkpoint_dir: /pscratch/sd/d/dwkim89/hyy_runs/latest/ckpt   # overridden per run (pscratch)
+  model_save_format: safetensors
+  save_consolidated: final
