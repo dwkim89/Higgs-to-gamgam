@@ -6,6 +6,7 @@ One row per run (LoRA-tuned model; `base` = untuned model on the same test set).
 
 | run | overall | base | ID | OOD | retention base→LoRA | format-agnostic | format ok | train min | id/analysis_facts | id/code | id/physics | id/stats | ood/analysis_facts | ood/code | ood/stats | retain/general |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [v10_14b_s0](v10_14b_s0/REPORT.md) | 87.2% | 62.5% | 95.4% | 48.2% | 95%→98% | 81.4% | 92% | 8 | 100% | 100% | 58% | 100% | 75% | 6% | 62% | 98% |
 | [v1_baseline](v1_baseline/REPORT.md) | 36.4% | 6.2% | 44.1% | 8.3% | – | 33.8% | 100% | 13 | 75% | 56% | 24% | 33% | nan% | 0% | 12% | nan% |
 | [v2_code_arith](v2_code_arith/REPORT.md) | 34.5% | 10.2% | 43.3% | 2.1% | – | 31.4% | 96% | 8 | 8% | 46% | 36% | 49% | nan% | 6% | 0% | nan% |
 | [v3_1.5B](v3_1.5B/REPORT.md) | 51.8% | 15.0% | 58.4% | 27.1% | – | 49.6% | 100% | 26 | 58% | 60% | 23% | 68% | nan% | 44% | 19% | nan% |
@@ -23,6 +24,8 @@ One row per run (LoRA-tuned model; `base` = untuned model on the same test set).
 
 ## What changed in each run
 
+- **v10_14b_s0** — Qwen2.5-14B NeMo AutoModel LoRA (seed 0)  
+  settings: `model=Qwen/Qwen2.5-14B-Instruct`, `backend=nemo-automodel`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=4`, `grad_accum=1`
 - **v1_baseline** — Baseline. Numeric answers as text (model does arithmetic). 2 train phrasings/family, no augmentation. Some held-out code phrasings omit the signature.  
   settings: `model=Qwen/Qwen2.5-0.5B-Instruct`, `epochs=4`, `lora_r=16`, `lr=0.0002`
 - **v2_code_arith** — Numeric answers = formula + python print (executed); every code prompt states the signature; train prompts get 6 wrapper phrasings; 2 epochs (v1: 4).  
