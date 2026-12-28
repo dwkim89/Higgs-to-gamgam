@@ -16,6 +16,7 @@ export RUN=lora/runs/$NAME MODEL=${MODEL:-Qwen/Qwen2.5-14B-Instruct} EPOCHS=1 LR
 # data flags (same as the SFT path; GRPO reuses gen_data's prompts + per-row grader)
 export NUMERIC_AS_CODE=${NUMERIC_AS_CODE:-1} CODE_SIGNATURE=${CODE_SIGNATURE:-1} AUGMENT=${AUGMENT:-1}
 export SYSTEM_PROMPT=${SYSTEM_PROMPT:-1} EXTRA_FAMILIES=${EXTRA_FAMILIES:-1} RETAIN_SET=${RETAIN_SET:-1} RAG=${RAG:-1} MORE_PHRASES=${MORE_PHRASES:-1} SEED=${SEED:-0} GENERAL_MIX=${GENERAL_MIX:-0} V8_FORMAT=${V8_FORMAT:-1} V9_FORMAT=${V9_FORMAT:-1}
+export HARD_TRAIN=${HARD_TRAIN:-1}   # design B: gen_data makes the hard (ood) families trainable with a held-out test split
 [ -e "$RUN/results.jsonl" ] && { echo "$RUN already has results; pick a new NAME"; exit 1; }
 mkdir -p "$RUN"
 

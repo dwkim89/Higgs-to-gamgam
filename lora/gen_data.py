@@ -429,6 +429,10 @@ if V9:
                                                                      "Return True from `{fn}(eta)` when abs(eta) is greater than {lo} and less than {hi}."]]
     FAM["mgg"]['solve'] = lambda p: (f"For massless photons m^2 = 2 pT1 pT2 (cosh(d_eta) - cos(d_phi)), so m is the square root.\n```python\nimport math\npt1, eta1, phi1 = {p['pt1']}, {p['e1']}, {p['f1']}\npt2, eta2, phi2 = {p['pt2']}, {p['e2']}, {p['f2']}\nm2 = 2*pt1*pt2*(math.cosh(eta1-eta2)-math.cos(phi1-phi2))\nprint(math.sqrt(m2))\n```",
                                      dict(kind="nums", vals=[math.sqrt(2*p['pt1']*p['pt2']*(math.cosh(p['e1']-p['e2'])-math.cos(p['f1']-p['f2'])))], rtol=0.02))
+# design B: make the held-out hard (ood) families TRAINABLE on fresh instances, keeping a disjoint
+# held-out test split (same leakage control as ID). Gives GRPO reward variance to learn from.
+HARD_TRAIN = os.environ.get("HARD_TRAIN", "0") == "1"
+HARD_FAMS = {name for name, f in FAM.items() if f['ood']}
 TRAIN_PHR = lambda f, n: ([0, 1] + list(range(3, len(f['phr']))))[n % (len(f['phr']) - 1)] if len(f['phr']) > 3 else n % 2
 
 # ---------------- build ----------------
@@ -439,12 +443,13 @@ def build(n_train=50, n_id=8, n_ood=8, seed=0):
         return dict(id=f"{fam}-{split}-{i}", family=fam, category=f['cat'], difficulty=f['diff'], split=split,
                     prompt=([{"role": "system", "content": SYS}] if SYSTEM else []) + [{"role": "user", "content": (rng.choice(WRAPS) if AUGMENT and split == "train" else WRAPS[0])(f['phr'][phr_idx].format(**p))}], completion=[{"role": "assistant", "content": ans}], grader=spec)
     for fam, f in FAM.items():
-        if f['ood'] or f['retain']:
+        if f['retain'] or (f['ood'] and not HARD_TRAIN):  # test-only: retention, or hard families when not teaching them
             seen = set(); dst, sp = (tret, "retain") if f['retain'] else (tood, "ood")
             while len(seen) < n_ood:
                 p = f['sample'](rng); k = json.dumps(p, sort_keys=True)
                 if k not in seen: seen.add(k); dst.append(row(fam, len(seen), p, rng.randrange(3), sp))
             continue
+        dst_test, tsplit = (tood, "ood") if f['ood'] else (tid, "id")  # HARD_TRAIN: hard families keep an OOD-labeled held-out split
         spec = lambda p: json.dumps({a: b for a, b in p.items() if a != 'seed'}, sort_keys=True)  # code spec = fn name + constants
         combos = sorted({spec(f['sample'](rng)) for _ in range(400)}) if 'seed' in f['sample'](rng) and not f.get('train_only') else None
         held = set(combos[1::4]) if combos and len(combos) > 1 else set()  # specs reserved for test: solution text never seen in train
@@ -452,7 +457,7 @@ def build(n_train=50, n_id=8, n_ood=8, seed=0):
         while len(idp) < (0 if f.get('train_only') else n_id):  # test params first, so train can avoid them
             p = f['sample'](rng); k = json.dumps(p, sort_keys=True)
             if k not in seen and (not held or spec(p) in held): seen.add(k); idp.append(p)
-        for i, p in enumerate(idp): tid.append(row(fam, i, p, 2, "id"))
+        for i, p in enumerate(idp): dst_test.append(row(fam, i, p, 2, tsplit))
         n = 0
         while n < (8 if f.get('train_only') else n_train):
             p = f['sample'](rng); k = json.dumps(p, sort_keys=True)
@@ -499,7 +504,7 @@ if __name__ == "__main__":
                 rag_recall_at_2=rag_recall, exact_prompt_overlap=sum(r['prompt'][-1]['content'] in trp for r in tid + tood + tret), n_retain=len(tret),
                 exact_answer_overlap=sum(r['completion'][0]['content'] in tra and r['family'] != 'facts' for r in tid + tood + tret),
                 exact_answer_overlap_facts=sum(r['completion'][0]['content'] in tra for r in tid if r['family'] == 'facts'),
-                family_overlap_ood=sorted({r['family'] for r in tood} & {r['family'] for r in tr}),
+                family_overlap_ood=sorted(({r['family'] for r in tood} & {r['family'] for r in tr}) - (HARD_FAMS if HARD_TRAIN else set())),
                 sim_raw_id=maxsim(tid, tr, raw), sim_raw_ood=maxsim(tood, tr, raw),
                 sim_masked_id=maxsim(tid, tr, toks), sim_masked_ood=maxsim(tood, tr, toks))
     (out / "leak.json").write_text(json.dumps(leak))
