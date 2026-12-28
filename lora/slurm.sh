@@ -17,6 +17,7 @@ cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
 : "${NAME:?set NAME}" "${NOTE:?set NOTE}" "${SCRATCH:?SCRATCH must be set}"
 S=${SLURM_ARRAY_TASK_ID:-0}
 IMAGE=${IMAGE:-nvcr.io/nvidia/nemo-automodel:26.10.00}
+RUN_SCRIPT=${RUN_SCRIPT:-lora/run_nemo.sh}   # set RUN_SCRIPT=lora/run_grpo.sh for a GRPO run
 
 # v9-equivalent data settings are the defaults; model/epochs overridable on the sbatch line
 podman-hpc run --rm --gpu \
@@ -30,4 +31,6 @@ podman-hpc run --rm --gpu \
   -e SYSTEM_PROMPT="${SYSTEM_PROMPT:-1}" -e EXTRA_FAMILIES="${EXTRA_FAMILIES:-1}" -e RETAIN_SET="${RETAIN_SET:-1}" \
   -e RAG="${RAG:-1}" -e MORE_PHRASES="${MORE_PHRASES:-1}" -e V8_FORMAT="${V8_FORMAT:-1}" -e V9_FORMAT="${V9_FORMAT:-1}" \
   -e GENERAL_MIX="${GENERAL_MIX:-0}" -e NUMERIC_AS_CODE=1 -e CODE_SIGNATURE=1 -e AUGMENT=1 \
-  "$IMAGE" bash lora/run_nemo.sh
+  -e SFT_ADAPTER="${SFT_ADAPTER:-}" -e G="${G:-8}" -e PER_DEVICE="${PER_DEVICE:-8}" -e MAX_STEPS="${MAX_STEPS:-300}" \
+  -e TEMP="${TEMP:-0.9}" -e BETA="${BETA:-0.0}" -e MAX_PROMPTS="${MAX_PROMPTS:-0}" -e SKIP_EVAL="${SKIP_EVAL:-0}" \
+  "$IMAGE" bash "$RUN_SCRIPT"
