@@ -352,7 +352,9 @@ if FRAMEWORK:
         _mk = lambda fw: (lambda r: dict(fn=r.choice(fw['fns']), seed=r.randrange(10**6), **(fw['const'](r) if 'const' in fw else {})),
                           (lambda p: fw['src'](p)), (lambda r, p: fw['args'](r)))
         _s, _sr, _ag = _mk(_f)
-        code_fam("fw_" + _f['name'], _f['difficulty'], _phr, _s, _sr, _ag, cat=_f['capability'], rtol=_f.get('rtol'))
+        _reps = int(os.environ.get("AW_BOOST", "3")) if _f['name'] == "aw_mask" else 1  # aw_mask is brittle at 14B: extra copies = stronger, stabler signal
+        for _k in range(_reps):
+            code_fam("fw_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), _f['difficulty'], _phr, _s, _sr, _ag, cat=_f['capability'], rtol=_f.get('rtol'))
 
 WRAPS = [lambda q: q, lambda q: "Quick question: " + q, lambda q: q + " Show the formula you use.",
          lambda q: "For the H->yy analysis: " + q, lambda q: q + " Keep it short.", lambda q: "Can you help? " + q]
