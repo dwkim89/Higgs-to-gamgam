@@ -9,7 +9,7 @@ from common import HARN, grade
 from families import FAMS
 
 N_PER_FAM = int(os.environ.get("PROBE_N", 6))
-N_CASES = 4
+N_CASES = int(os.environ.get("PROBE_NCASES", 4))   # hidden random test cases per task (raise for a robustness audit)
 OUT = pathlib.Path("lora/probe/data"); OUT.mkdir(parents=True, exist_ok=True)
 SYS = ("You are an assistant for an ATLAS particle-physics analysis. Answer with a single self-contained "
        "Python function inside one ```python code block, importing whatever it needs.")
@@ -19,7 +19,7 @@ def block(src): return f"```python\n{src}```"
 rows = []
 for f in FAMS:
     for i in range(N_PER_FAM):
-        r = random.Random(hash((f['name'], i)) & 0xffffffff)
+        r = random.Random(f"{f['name']}:{i}")   # stable string seed (Python hash() is randomized per process)
         fn = r.choice(f['fns']); p = {'fn': fn}
         if 'const' in f: p.update(f['const'](r))
         src = f['src'](p)
