@@ -7,6 +7,8 @@ import json, os, pathlib, random, sys
 sys.path.insert(0, "lora"); sys.path.insert(0, "lora/probe")
 from common import HARN, grade
 from families import FAMS
+if os.environ.get("H4L", "0") == "1":                      # add H->ZZ->4l analysis skills
+    from h4l_families import H4L; FAMS = FAMS + H4L
 
 N_PER_FAM = int(os.environ.get("PROBE_N", 6))
 N_CASES = int(os.environ.get("PROBE_NCASES", 4))   # hidden random test cases per task (raise for a robustness audit)
