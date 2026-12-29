@@ -340,9 +340,12 @@ if GENERAL_MIX:
 # Registered as normal trainable code families: SFT learns them, GRPO (HARD_TRAIN) hardens them; the probe
 # (lora/probe, disjoint instances) is the external held-out gate. Build must run where the packages import.
 FRAMEWORK = os.environ.get("FRAMEWORK", "0") == "1"
+H4L = os.environ.get("H4L", "0") == "1"
 if FRAMEWORK:
     sys.path.insert(0, str(pathlib.Path(__file__).parent / "probe"))
     from families import FAMS as _FW
+    if H4L:
+        from h4l_families import H4L as _H4L; _FW = _FW + _H4L   # add H->4l analysis skills to training
     for _f in _FW:
         _sig = " Signature: `" + _f['sig'] + "`."
         _phr = [_f['desc'] + _sig, "Implement this function. " + _f['desc'] + _sig, "Python task — " + _f['desc'] + _sig]
