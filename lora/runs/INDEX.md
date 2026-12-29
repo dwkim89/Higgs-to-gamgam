@@ -7,6 +7,13 @@ One row per run (LoRA-tuned model; `base` = untuned model on the same test set).
 | run | overall | base | ID | OOD | retention base→LoRA | format-agnostic | format ok | train min | id/analysis_facts | id/code | id/physics | id/stats | ood/analysis_facts | ood/code | ood/stats | retain/general |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | [v10_14b_s0](v10_14b_s0/REPORT.md) | 87.2% | 62.5% | 95.4% | 48.2% | 95%→98% | 81.4% | 92% | 8 | 100% | 100% | 58% | 100% | 75% | 6% | 62% | 98% |
+| [v10_14b_s1](v10_14b_s1/REPORT.md) | 87.2% | 62.5% | 95.4% | 48.2% | 95%→98% | 81.4% | 92% | 8 | 100% | 100% | 58% | 100% | 75% | 6% | 62% | 98% |
+| [v12_1p5b_grpo_s0](v12_1p5b_grpo_s0/REPORT.md) | 78.8% | 44.2% | 94.4% | 17.9% | 90%→80% | 71.2% | 91% | 11 | 94% | 89% | 100% | 100% | 50% | 38% | 0% | 80% |
+| [v12_1p5b_sft_s0](v12_1p5b_sft_s0/REPORT.md) | 79.5% | 44.2% | 95.8% | 16.1% | 90%→80% | 71.8% | 92% | 2 | 100% | 91% | 100% | 100% | 38% | 38% | 0% | 80% |
+| [v13_1p5b_grpo_hard_s0](v13_1p5b_grpo_hard_s0/REPORT.md) | 60.3% | 44.9% | 57.9% | 69.6% | 85%→60% | 58.0% | 90% | 23 | 88% | 52% | 54% | 60% | 62% | 56% | 78% | 60% |
+| [v14_1p5b_grpo_klreg_s0](v14_1p5b_grpo_klreg_s0/REPORT.md) | 86.5% | 80.4% | 95.4% | 53.6% | 82%→85% | 76.3% | 92% | 16 | 100% | 90% | 100% | 100% | 25% | 0% | 88% | 85% |
+| [v16_1p5b_sft_fw_s0](v16_1p5b_sft_fw_s0/REPORT.md) | 89.7% | 38.5% | 92.0% | 83.9% | 85%→80% | 85.8% | 96% | 3 | 94% | 95% | 58% | 89% | 38% | 100% | 88% | 80% |
+| [v17_14b_sft_fw_s0](v17_14b_sft_fw_s0/REPORT.md) | 92.6% | 65.7% | 92.3% | 91.1% | 98%→98% | 88.7% | 96% | 13 | 94% | 84% | 67% | 100% | 62% | 100% | 94% | 98% |
 | [v1_baseline](v1_baseline/REPORT.md) | 36.4% | 6.2% | 44.1% | 8.3% | – | 33.8% | 100% | 13 | 75% | 56% | 24% | 33% | nan% | 0% | 12% | nan% |
 | [v2_code_arith](v2_code_arith/REPORT.md) | 34.5% | 10.2% | 43.3% | 2.1% | – | 31.4% | 96% | 8 | 8% | 46% | 36% | 49% | nan% | 6% | 0% | nan% |
 | [v3_1.5B](v3_1.5B/REPORT.md) | 51.8% | 15.0% | 58.4% | 27.1% | – | 49.6% | 100% | 26 | 58% | 60% | 23% | 68% | nan% | 44% | 19% | nan% |
@@ -25,6 +32,20 @@ One row per run (LoRA-tuned model; `base` = untuned model on the same test set).
 ## What changed in each run
 
 - **v10_14b_s0** — Qwen2.5-14B NeMo AutoModel LoRA (seed 0)  
+  settings: `model=Qwen/Qwen2.5-14B-Instruct`, `backend=nemo-automodel`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=4`, `grad_accum=1`
+- **v10_14b_s1** — Qwen2.5-14B NeMo AutoModel LoRA (seed 1)  
+  settings: `model=Qwen/Qwen2.5-14B-Instruct`, `backend=nemo-automodel`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=1`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=4`, `grad_accum=1`
+- **v12_1p5b_grpo_s0** — 1.5B GRPO (RLVR) on SFT model (PoC) (seed 0)  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `backend=grpo-trl`, `epochs=1`, `lr=0.0002`, `lora_r=16`, `sft_adapter=/global/cfs/cdirs/atlas/dwkim/projects/Higgs-to-gamgam/lora/runs/v12_1p5b_sft_s0/adapter`, `g=8`, `beta=0.0`, `max_steps=150`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`
+- **v12_1p5b_sft_s0** — 1.5B NeMo SFT (GRPO PoC baseline) (seed 0)  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `backend=nemo-automodel`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=8`, `grad_accum=1`
+- **v13_1p5b_grpo_hard_s0** — 1.5B GRPO on hard families (design B) (seed 0)  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `backend=grpo-trl`, `epochs=1`, `lr=0.0002`, `lora_r=16`, `sft_adapter=/pscratch/sd/d/dwkim89/hyy_runs/v12_1p5b_sft_s0/ckpt/epoch_1_step_321/model`, `g=8`, `beta=0.0`, `max_steps=150`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`
+- **v14_1p5b_grpo_klreg_s0** — 1.5B GRPO + KL leash (beta0.04) + replay 0.3 (seed 0)  
+  settings: `model=/pscratch/sd/d/dwkim89/hyy_runs/v14_1p5b_grpo_klreg_s0/sft_merged`, `backend=grpo-trl`, `epochs=1`, `lr=0.0002`, `lora_r=16`, `sft_adapter=/pscratch/sd/d/dwkim89/hyy_runs/v12_1p5b_sft_s0/ckpt/epoch_1_step_321/model`, `g=8`, `beta=0.04`, `max_steps=150`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=True`, `v8_format=True`, `v9_format=True`, `eval_base_is_sft=True`
+- **v16_1p5b_sft_fw_s0** — 1.5B SFT + framework families (cycle 1) (seed 0)  
+  settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `backend=nemo-automodel`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=8`, `grad_accum=1`
+- **v17_14b_sft_fw_s0** — 14B SFT + framework families (cycle 1 @14B) (seed 0)  
   settings: `model=Qwen/Qwen2.5-14B-Instruct`, `backend=nemo-automodel`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=4`, `grad_accum=1`
 - **v1_baseline** — Baseline. Numeric answers as text (model does arithmetic). 2 train phrasings/family, no augmentation. Some held-out code phrasings omit the signature.  
   settings: `model=Qwen/Qwen2.5-0.5B-Instruct`, `epochs=4`, `lora_r=16`, `lr=0.0002`
