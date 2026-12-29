@@ -18,7 +18,7 @@ fam(name="aw_mask", capability="awkward", difficulty="medium", seen=True, fns=["
     sig="{fn}(photon_pt)",
     desc="Using awkward (imported as ak), `{fn}(photon_pt)` takes a jagged array of per-event photon pT and returns a boolean mask: True only for events with exactly two photons whose leading pT > {a} and subleading pT > {b}. Events with fewer photons must be False (not None).",
     const=lambda r: (lambda c: dict(a=c[0], b=c[1]))(r.choice([(35, 25), (40, 30), (50, 30), (30, 20)])),
-    src=lambda p: f"import awkward as ak\ndef {p['fn']}(photon_pt):\n    two = ak.num(photon_pt) == 2\n    pt = ak.pad_none(photon_pt, 2)\n    return ak.fill_none(two & (pt[:, 0] > {p['a']}) & (pt[:, 1] > {p['b']}), False)\n",
+    src=lambda p: f"import awkward as ak\ndef {p['fn']}(photon_pt):\n    two = ak.num(photon_pt) == 2\n    pt = ak.fill_none(ak.pad_none(photon_pt, 2, clip=True), -1.0)\n    return two & (pt[:, 0] > {p['a']}) & (pt[:, 1] > {p['b']})\n",
     args=lambda r: "(ak.Array(" + jag(r) + "),)")
 fam(name="aw_count_above", capability="awkward", difficulty="easy", seen=True, fns=["n_above", "count_hard", "n_passing"],
     sig="{fn}(photon_pt)",
