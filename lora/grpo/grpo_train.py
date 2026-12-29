@@ -28,7 +28,7 @@ HARD_FAMS = {"sig_asimov", "mu", "ndf", "chi2_verdict", "c_awk", "c_polyfit"}
 
 rows = [json.loads(l) for l in open(RUN / "data/train.jsonl")]
 if HARD_ONLY:
-    hard = [r for r in rows if r["family"] in HARD_FAMS]
+    hard = [r for r in rows if r["family"] in HARD_FAMS or r["family"].startswith("fw_")]  # H->yy hard + framework families
     if REPLAY_FRAC > 0:  # replay a sample of the already-solved families so the KL penalty holds them near SFT
         other = [r for r in rows if r["family"] not in HARD_FAMS]
         random.Random(SEED).shuffle(other); hard += other[:int(len(hard) * REPLAY_FRAC)]
