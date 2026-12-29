@@ -14,11 +14,11 @@ def norm(x):
     if isinstance(x, (list, tuple)): return [norm(i) for i in x]
     if isinstance(x, dict): return {k: norm(v) for k, v in x.items()}
     return x
-def same(a, b):
+def same(a, b, rtol=1e-4):
     a, b = norm(a), norm(b)
-    if isinstance(a, list) and isinstance(b, list): return len(a) == len(b) and all(same(i, j) for i, j in zip(a, b))
+    if isinstance(a, list) and isinstance(b, list): return len(a) == len(b) and all(same(i, j, rtol) for i, j in zip(a, b))
     if isinstance(a, bool) or isinstance(b, bool): return a == b
-    if isinstance(a, (int, float)) and isinstance(b, (int, float)): return math.isclose(a, b, rel_tol=1e-4, abs_tol=1e-9)
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)): return math.isclose(a, b, rel_tol=rtol, abs_tol=1e-9)
     return a == b
 '''
 NUM = re.compile(r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
@@ -49,15 +49,16 @@ def effective(out, g):
             return out + "\nFinal answer: " + (so[-1] if so else "<code failed>")
     return out
 
-def run_code(src, name, cases):
-    body = src + "\n" + HARN + "\n" + "\n".join(f"assert same({name}(*{a}), {e})" for a, e in cases) + "\nprint('OK')\n"
+def run_code(src, name, cases, rtol=None):
+    tol = "" if rtol is None else f", {rtol}"   # looser tolerance for float-returning tasks (fits, pyhf)
+    body = src + "\n" + HARN + "\n" + "\n".join(f"assert same({name}(*{a}), {e}{tol})" for a, e in cases) + "\nprint('OK')\n"
     r = _py(body)
     return r is not None and r.returncode == 0 and "OK" in r.stdout
 
 def grade(out, g):
     k = g["kind"]
     if k == "code":
-        return run_code(code_block(out), g["name"], g["cases"])
+        return run_code(code_block(out), g["name"], g["cases"], g.get("rtol"))
     fl = final_line(effective(out, g))
     if k == "nums":
         xs = [float(x) for x in NUM.findall(fl.replace(",", ""))]

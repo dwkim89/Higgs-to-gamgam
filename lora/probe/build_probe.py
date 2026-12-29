@@ -1,0 +1,51 @@
+"""Build the Tier-1 capability probe -> lora/probe/data/probe.jsonl (+ probe_manifest.json).
+Runs in the container (needs awkward/vector/hist/scipy/pyhf to compute expected outputs). Each row is a
+code task graded by execution (common.grade kind='code'); the reference solution is included as the
+completion so the self-check can confirm every task is gradeable.
+"""
+import json, os, pathlib, random, sys
+sys.path.insert(0, "lora"); sys.path.insert(0, "lora/probe")
+from common import HARN, grade
+from families import FAMS
+
+N_PER_FAM = int(os.environ.get("PROBE_N", 6))
+N_CASES = 4
+OUT = pathlib.Path("lora/probe/data"); OUT.mkdir(parents=True, exist_ok=True)
+SYS = ("You are an assistant for an ATLAS particle-physics analysis. Answer with a single self-contained "
+       "Python function inside one ```python code block, importing whatever it needs.")
+
+def block(src): return f"```python\n{src}```"
+
+rows = []
+for f in FAMS:
+    for i in range(N_PER_FAM):
+        r = random.Random(hash((f['name'], i)) & 0xffffffff)
+        fn = r.choice(f['fns']); p = {'fn': fn}
+        if 'const' in f: p.update(f['const'](r))
+        src = f['src'](p)
+        ns = {}; exec(src + "\n" + HARN, ns)                     # reference + norm/same
+        cases = [[a, repr(ns['norm'](eval(f"{fn}(*{a})", ns)))] for a in (f['args'](r) for _ in range(N_CASES))]
+        grader = dict(kind="code", name=fn, cases=cases)
+        if f.get('rtol'): grader['rtol'] = f['rtol']
+        prompt = f['desc'].format(**p) + f" Write it. Signature: `{f['sig'].format(fn=fn)}`."
+        rows.append(dict(id=f"{f['name']}-{i}", family=f['name'], capability=f['capability'],
+                         difficulty=f['difficulty'], seen=f['seen'],
+                         prompt=[{"role": "system", "content": SYS}, {"role": "user", "content": prompt}],
+                         completion=[{"role": "assistant", "content": block(src)}], grader=grader))
+
+(OUT / "probe.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+
+# --- self-check: every reference solution must pass its own grader (else the task is not verifiable) ---
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(8) as ex:
+    ok = list(ex.map(lambda r: grade(r['completion'][0]['content'], r['grader']), rows))
+bad = [r['id'] for r, o in zip(rows, ok) if not o]
+import collections
+manifest = dict(n=len(rows), reference_fail=bad,
+                by_capability=dict(collections.Counter(r['capability'] for r in rows)),
+                by_difficulty=dict(collections.Counter(r['difficulty'] for r in rows)),
+                by_seen=dict(collections.Counter(str(r['seen']) for r in rows)))
+(OUT / "probe_manifest.json").write_text(json.dumps(manifest, indent=1))
+print(json.dumps(manifest, indent=1))
+assert not bad, f"ungradeable reference tasks: {bad}"
+print("build_probe OK:", len(rows), "tasks")
