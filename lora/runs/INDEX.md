@@ -14,6 +14,7 @@ One row per run (LoRA-tuned model; `base` = untuned model on the same test set).
 | [v14_1p5b_grpo_klreg_s0](v14_1p5b_grpo_klreg_s0/REPORT.md) | 86.5% | 80.4% | 95.4% | 53.6% | 82%→85% | 76.3% | 92% | 16 | 100% | 90% | 100% | 100% | 25% | 0% | 88% | 85% |
 | [v16_1p5b_sft_fw_s0](v16_1p5b_sft_fw_s0/REPORT.md) | 89.7% | 38.5% | 92.0% | 83.9% | 85%→80% | 85.8% | 96% | 3 | 94% | 95% | 58% | 89% | 38% | 100% | 88% | 80% |
 | [v17_14b_sft_fw_s0](v17_14b_sft_fw_s0/REPORT.md) | 92.6% | 65.7% | 92.3% | 91.1% | 98%→98% | 88.7% | 96% | 13 | 94% | 84% | 67% | 100% | 62% | 100% | 94% | 98% |
+| [v18_14b_grpo_fw_s0](v18_14b_grpo_fw_s0/REPORT.md) | 94.1% | 92.9% | 94.2% | 91.1% | 98%→98% | 90.2% | 96% | 31 | 94% | 91% | 67% | 100% | 62% | 100% | 94% | 98% |
 | [v1_baseline](v1_baseline/REPORT.md) | 36.4% | 6.2% | 44.1% | 8.3% | – | 33.8% | 100% | 13 | 75% | 56% | 24% | 33% | nan% | 0% | 12% | nan% |
 | [v2_code_arith](v2_code_arith/REPORT.md) | 34.5% | 10.2% | 43.3% | 2.1% | – | 31.4% | 96% | 8 | 8% | 46% | 36% | 49% | nan% | 6% | 0% | nan% |
 | [v3_1.5B](v3_1.5B/REPORT.md) | 51.8% | 15.0% | 58.4% | 27.1% | – | 49.6% | 100% | 26 | 58% | 60% | 23% | 68% | nan% | 44% | 19% | nan% |
@@ -47,6 +48,8 @@ One row per run (LoRA-tuned model; `base` = untuned model on the same test set).
   settings: `model=Qwen/Qwen2.5-1.5B-Instruct`, `backend=nemo-automodel`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=8`, `grad_accum=1`
 - **v17_14b_sft_fw_s0** — 14B SFT + framework families (cycle 1 @14B) (seed 0)  
   settings: `model=Qwen/Qwen2.5-14B-Instruct`, `backend=nemo-automodel`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=4`, `grad_accum=1`
+- **v18_14b_grpo_fw_s0** — 14B GRPO+KL on framework families from v17 (fix aw_mask) (seed 0)  
+  settings: `model=/pscratch/sd/d/dwkim89/hyy_runs/v18_14b_grpo_fw_s0/sft_merged`, `backend=grpo-trl`, `epochs=1`, `lr=0.0002`, `lora_r=16`, `sft_adapter=/global/cfs/cdirs/atlas/dwkim/projects/Higgs-to-gamgam/lora/runs/v17_14b_sft_fw_s0/adapter`, `g=8`, `beta=0.04`, `max_steps=120`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `eval_base_is_sft=True`
 - **v1_baseline** — Baseline. Numeric answers as text (model does arithmetic). 2 train phrasings/family, no augmentation. Some held-out code phrasings omit the signature.  
   settings: `model=Qwen/Qwen2.5-0.5B-Instruct`, `epochs=4`, `lora_r=16`, `lr=0.0002`
 - **v2_code_arith** — Numeric answers = formula + python print (executed); every code prompt states the signature; train prompts get 6 wrapper phrasings; 2 epochs (v1: 4).  

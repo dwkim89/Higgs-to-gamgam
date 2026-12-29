@@ -1,0 +1,231 @@
+# H→γγ LoRA SFT — run `v18_14b_grpo_fw_s0`
+
+> 14B GRPO+KL on framework families from v17 (fix aw_mask) (seed 0)
+
+Settings: `model=/pscratch/sd/d/dwkim89/hyy_runs/v18_14b_grpo_fw_s0/sft_merged`, `backend=grpo-trl`, `epochs=1`, `lr=0.0002`, `lora_r=16`, `sft_adapter=/global/cfs/cdirs/atlas/dwkim/projects/Higgs-to-gamgam/lora/runs/v17_14b_sft_fw_s0/adapter`, `g=8`, `beta=0.04`, `max_steps=120`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `eval_base_is_sft=True`
+
+Model `Qwen/Qwen2.5-14B-Instruct` · LoRA r=16 on all linear layers · 68.8M trainable of 14839M params · 1 epochs · 780 train examples · 1843s on grpo-trl.
+
+**Headline:** overall accuracy base **92.9%** → LoRA **94.1%** (n=408). ID 92.6% → 94.2%; OOD 91.1% → 91.1%.
+
+**Forgetting check:** on general tasks never trained on (plain Python, general knowledge), base **98%** → LoRA **98%** (n=40). A drop here means the adapter has degraded abilities outside the fine-tuning domain (catastrophic forgetting). The `retain/general` curve in the training plot tracks it per epoch.
+
+## 1. Data and leakage control
+
+| split | stats | physics | analysis_facts | code | general |
+|---|---|---|---|---|---|
+| train | 500 | 150 | 32 | 600 | 0 |
+| test_id | 80 | 24 | 16 | 96 | 0 |
+| test_ood | 32 | 0 | 8 | 16 | 0 |
+| test_retain | 0 | 0 | 0 | 0 | 40 |
+
+Every answer is auto-graded: numeric tolerance (2%), label choice, required keywords, or **executing generated code against hidden test cases**.
+
+Leakage rules: (1) **OOD families** (Asimov significance, signal strength μ, ndf, χ²-verdict, awkward mask, polyfit) never appear in training; (2) **ID families** use a phrasing template not used in train and parameter draws disjoint from train; (3) test inputs for code are hidden random cases.
+
+| check | result |
+|---|---|
+| exact prompt overlap test↔train | 0 |
+| exact answer overlap test↔train | 0 |
+| OOD families present in train | none |
+| reference answers failing own grader | 0 |
+| RAG: gold chunk in top-2 (fact test rows) | 96% |
+| max prompt similarity, raw (mean / max) ID | 0.23 / 0.83 |
+| … OOD | 0.02 / 0.25 |
+| max prompt similarity, numbers masked ID | 0.25 / 0.94 |
+| … OOD | 0.05 / 0.25 |
+
+Reading: ID tests share *problem structure* with train (high masked similarity is expected — that is what ID means) but not parameters, phrasing or answers. `analysis_facts` ID tests are only re-phrasings of facts seen in training, so that category measures recall, not generalisation. OOD is the fair test of transfer.
+
+![leak](plots/leakage.png)
+
+## 2. Training dynamics
+![train](plots/training.png)
+
+## 3. Accuracy
+![cat](plots/acc_category.png)
+
+| category | split | n | base | LoRA | Δ |
+|---|---|---|---|---|---|
+| stats | id | 80 | 100% [95%,100%] | 100% [95%,100%] | +0% |
+| physics | id | 24 | 67% [47%,82%] | 67% [47%,82%] | +0% |
+| analysis_facts | id | 16 | 94% [72%,99%] | 94% [72%,99%] | +0% |
+| code | id | 96 | 85% [77%,91%] | 91% [83%,95%] | +5% |
+| stats | ood | 32 | 94% [80%,98%] | 94% [80%,98%] | +0% |
+| analysis_facts | ood | 8 | 62% [31%,86%] | 62% [31%,86%] | +0% |
+| code | ood | 16 | 100% [81%,100%] | 100% [81%,100%] | +0% |
+| general | retain | 40 | 98% [87%,100%] | 98% [87%,100%] | +0% |
+
+**Format-agnostic accuracy** (correct number/label anywhere in the output, not only after `Final answer:`) — separates 'knows the answer' from 'follows the format':
+
+| category | split | base | LoRA |
+|---|---|---|---|
+| stats | id | 90% | 90% |
+| physics | id | 33% | 33% |
+| analysis_facts | id | 94% | 94% |
+| code | id | 85% | 91% |
+| stats | ood | 94% | 94% |
+| analysis_facts | ood | 62% | 62% |
+| code | ood | 100% | 100% |
+| general | retain | 98% | 98% |
+
+**By difficulty**
+
+| difficulty | split | n | base | LoRA |
+|---|---|---|---|---|
+| easy | id | 160 | 94% | 94% |
+| easy | ood | 8 | 62% | 62% |
+| easy | retain | 32 | 97% | 97% |
+| medium | id | 128 | 89% | 93% |
+| medium | ood | 24 | 92% | 92% |
+| medium | retain | 8 | 100% | 100% |
+| hard | id | 24 | 100% | 100% |
+| hard | ood | 24 | 100% | 100% |
+
+**By problem family**
+
+![fam](plots/acc_family.png)
+
+## 4. Behaviour beyond accuracy
+![beh](plots/behaviour.png)
+
+| model | format compliance | repetition | length / reference | mean words |
+|---|---|---|---|---|
+| base | 96% | 0.000 | 0.98 | 18 |
+| lora | 96% | 0.000 | 0.98 | 18 |
+
+Format compliance = ends with `Final answer:` (numeric/label tasks) or contains a code block (code tasks). Repetition = share of repeated word 4-grams (degeneration).
+
+## 5. Examples (intermediate reasoning and final answers)
+
+**stats / id / units — LoRA right**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Units and expected yields] 1 pb = 1000 fb, 1 GeV = 1000 MeV, 1 TeV = 1000 GeV. Expected events N = sigma * L * efficiency; with sigma in pb and L in fb^-1 this is N = sigma[pb] * 1000 * L[fb^-1] * efficiency. Yields scale linearly with luminosity.<br>[Integrated luminosity] The integrated luminosity is 3.2 fb^-1 for 2015 and 33.0 fb^-1 for 2016, 36.2 fb^-1 in total. The open-data pa … |
+| reference | 1 fb = 0.001 pb.<br>```python<br>import math<br>print(370326.0*0.001)<br>``` |
+| base (✓) | 1 fb = 0.001 pb.<br>```python<br>import math<br>print(370326.0*0.001)<br>``` |
+| LoRA (✓) | 1 fb = 0.001 pb.<br>```python<br>import math<br>print(370326.0*0.001)<br>``` |
+
+**physics / id / ptm_cut — LoRA wrong**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Photon selection] Exactly two photons with ET > 35 and 25 GeV, ET/m_yy > 0.35 and 0.25, tight ID (photon_isTightID), photon_isLooseIso, crack veto 1.37 < \|eta\| < 1.52, and 105 < m_yy < 160 GeV.<br>[Fit result] 309,817 data events pass the selection. The fit gives about 1092 signal events with sigma 1.2 GeV and chi2/ndf 1.03, versus 1421 expected from ggH+VBF MC.<br><br>Question: Event wit … |
+| reference | Both pT/m ratios must exceed their cuts (0.35 leading, 0.25 subleading).<br>```python<br>pt1, pt2, m = 73.2, 42.9, 109<br>print('passes' if pt1/m > 0.35 and pt2/m > 0.25 else 'fails')<br>``` |
+| base (✗) | Both pT/m ratios must exceed their cuts (0.35 leading, 0.25 subleading).<br>```python<br>pt1, pt2, m = 73.2, 42.9, 109<br>print('pass' if pt1/m > 0.35 and pt2/m > 0.25 else 'fail')<br>``` |
+| LoRA (✗) | Both pT/m ratios must exceed their cuts (0.35 leading, 0.25 subleading).<br>```python<br>pt1, pt2, m = 73.2, 42.9, 109<br>print('pass' if pt1/m > 0.35 and pt2/m > 0.25 else 'fail')<br>``` |
+
+**physics / id / crack — LoRA right**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Photon selection] Exactly two photons with ET > 35 and 25 GeV, ET/m_yy > 0.35 and 0.25, tight ID (photon_isTightID), photon_isLooseIso, crack veto 1.37 < \|eta\| < 1.52, and 105 < m_yy < 160 GeV.<br>[Isolation choice] A topoetcone40 < 0.022 pT cut removed about 54% of the signal and was dropped; tight ID plus isLooseIso reproduces the open-data paper at 10 fb^-1 (85.6k data events, 39 … |
+| reference | The crack is 1.37 < \|eta\| < 1.52.<br>```python<br>eta = 1.59<br>print('in the crack' if 1.37 < abs(eta) < 1.52 else 'outside the crack')<br>``` |
+| base (✓) | The crack is 1.37 < \|eta\| < 1.52.<br>```python<br>eta = 1.59<br>print('in the crack' if 1.37 < abs(eta) < 1.52 else 'outside the crack')<br>``` |
+| LoRA (✓) | The crack is 1.37 < \|eta\| < 1.52.<br>```python<br>eta = 1.59<br>print('in the crack' if 1.37 < abs(eta) < 1.52 else 'outside the crack')<br>``` |
+
+**analysis_facts / id / facts — LoRA wrong**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Fit result] 309,817 data events pass the selection. The fit gives about 1092 signal events with sigma 1.2 GeV and chi2/ndf 1.03, versus 1421 expected from ggH+VBF MC.<br>[Fit quality] The reduced chi2 = chi2/ndf should be close to 1 (roughly 0.7-1.3) for a good fit. Values well above 1 (e.g. > 1.5) indicate a poor fit or underestimated errors; values well below 1 (e.g. < 0.5) indica … |
+| reference | 309,817 data events pass the selection; the fit gives about 1092 signal events with sigma 1.2 GeV and chi2/ndf 1.03, versus 1421 expected from ggH+VBF MC. |
+| base (✗) | About 1092 signal events with sigma 1.2 GeV and chi2/ndf 1.03. |
+| LoRA (✗) | About 1092 signal events with sigma 1.2 GeV and chi2/ndf 1.03. |
+
+**analysis_facts / id / facts — LoRA right**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[MC sum of weights] sum_of_weights is 5,660,115 for ggH (343981), 299,915.7 for VBF (346214) and 3,083,771 for the diphoton background (364352).<br>[MC event weight] weight = mcWeight * ScaleFactor_PHOTON * ScaleFactor_PILEUP * xsec * kfac * filteff * lumi / sum_of_weights, with xsec in pb and lumi in fb^-1 times 1000.<br><br>Question: Please explain briefly. What is the sum of weights of  … |
+| reference | 5,660,115. |
+| base (✓) | 5,660,115. |
+| LoRA (✓) | 5,660,115. |
+
+**code / id / c_awk_above — LoRA wrong**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Photon selection] Exactly two photons with ET > 35 and 25 GeV, ET/m_yy > 0.35 and 0.25, tight ID (photon_isTightID), photon_isLooseIso, crack veto 1.37 < \|eta\| < 1.52, and 105 < m_yy < 160 GeV.<br>[Isolation choice] A topoetcone40 < 0.022 pT cut removed about 54% of the signal and was dropped; tight ID plus isLooseIso reproduces the open-data paper at 10 fb^-1 (85.6k data events, 39 … |
+| reference | ```python<br>import awkward as ak<br><br>def count_hard(photon_pt):<br>    return ak.sum(photon_pt > 30, axis=1)<br><br>``` |
+| base (✗) | ```python<br>import numpy as np<br><br>def count_hard(photon_pt):<br>    return np.sum(np.asarray(photon_pt, float) > 30, axis=1)<br><br>``` |
+| LoRA (✗) | ```python<br>import numpy as np<br><br>def count_hard(photon_pt):<br>    return np.sum(np.asarray(photon_pt, float) > 30, axis=1)<br><br>``` |
+
+**code / id / c_awk_above — LoRA right**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Photon selection] Exactly two photons with ET > 35 and 25 GeV, ET/m_yy > 0.35 and 0.25, tight ID (photon_isTightID), photon_isLooseIso, crack veto 1.37 < \|eta\| < 1.52, and 105 < m_yy < 160 GeV.<br>[Isolation choice] A topoetcone40 < 0.022 pT cut removed about 54% of the signal and was dropped; tight ID plus isLooseIso reproduces the open-data paper at 10 fb^-1 (85.6k data events, 39 … |
+| reference | ```python<br>import awkward as ak<br><br>def n_above(photon_pt):<br>    return ak.sum(photon_pt > 25, axis=1)<br><br>``` |
+| base (✗) | ```python<br>import numpy as np<br><br>def n_above(photon_pt):<br>    return np.sum(np.asarray(photon_pt, float) > 25, axis=1)<br><br>``` |
+| LoRA (✓) | ```python<br>import awkward as ak<br><br>def n_above(photon_pt):<br>    return ak.sum(photon_pt > 25, axis=1)<br><br>``` |
+
+**stats / ood / chi2_verdict — LoRA wrong**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Fit quality] The reduced chi2 = chi2/ndf should be close to 1 (roughly 0.7-1.3) for a good fit. Values well above 1 (e.g. > 1.5) indicate a poor fit or underestimated errors; values well below 1 (e.g. < 0.5) indicate overfitting or overestimated errors.<br>[Fit result] 309,817 data events pass the selection. The fit gives about 1092 signal events with sigma 1.2 GeV and chi2/ndf 1.03 … |
+| reference | Acceptable range is about 0.7-1.3, so 0.69 indicates a overfit.<br>Final answer: overfit |
+| base (✗) | Acceptable range is about 0.7-1.3, so 0.69 indicates a good fit.<br>Final answer: good fit |
+| LoRA (✗) | Acceptable range is about 0.7-1.3, so 0.69 indicates a good fit.<br>Final answer: good fit |
+
+**stats / ood / mu — LoRA right**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Signal strength] The signal strength is mu = N_fit / N_SM (fitted signal yield over the Standard Model expectation); its uncertainty is dmu = dN_fit / N_SM. mu = 1 means the SM rate.<br>[Degrees of freedom] ndf = number of bins - number of free fit parameters. A polynomial of order n has n+1 parameters; a Gaussian has amplitude, mean and width, and a parameter that is fixed (e.g. th … |
+| reference | mu = N_fit/N_SM and dmu = dN/N_SM.<br>```python<br>import math<br>print((641/770, 157/770))<br>``` |
+| base (✓) | mu = N_fit/N_SM and dmu = dN/N_SM.<br>```python<br>import math<br>print((641/770, 157/770))<br>``` |
+| LoRA (✓) | mu = N_fit/N_SM and dmu = dN/N_SM.<br>```python<br>import math<br>print((641/770, 157/770))<br>``` |
+
+**analysis_facts / ood / facts_new — LoRA wrong**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Trigger] trigP is not required. It passes only about 1.2% of events, so it is not the diphoton trigger in this release; it is off by default and the --trigger flag requires it.<br>[Dataset and release] The analysis uses ATLAS Open Data release 2025e-13tev-beta, skim GamGam, tree 'analysis', read through atlasopenmagic. Only Run 2 data at sqrt(s) = 13 TeV are used.<br><br>Question: Please  … |
+| reference | No. trigP passes only about 1.2% of events, so it is not the diphoton trigger in this release; it is off by default and --trigger requires it. |
+| base (✗) | No, trigP passes only about 1.2% of events and is off by default. |
+| LoRA (✗) | No, trigP passes only about 1.2% of events and is off by default. |
+
+**analysis_facts / ood / facts_new — LoRA right**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Background normalisation] The diphoton MC has no gamma+jet or jet-jet fakes, so it is scaled to the data sidebands (m_yy outside 120-130 GeV). The MC is 0.80 of data there, so about 20% of the selected events are fakes. The signal MC is not rescaled.<br>[Fit result] 309,817 data events pass the selection. The fit gives about 1092 signal events with sigma 1.2 GeV and chi2/ndf 1.03, v … |
+| reference | About 20%, since the diphoton MC is 0.80 of data in the sidebands. |
+| base (✓) | About 20%. |
+| LoRA (✓) | About 20%. |
+
+**code / ood / c_polyfit — LoRA right**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Awkward arrays] For jagged photon arrays: ak.num(x) gives the multiplicity per event; x[:, 0] fails on events with no entries, so use ak.pad_none(x, 2) and ak.fill_none(mask, False) for safe indexing; ak.sum/ak.max(x, axis=1) reduce per event; boolean masks like (ak.num(x) == 2) select events.<br>[Fit model] The background is a third-order polynomial and the signal a Gaussian with i … |
+| reference | ```python<br>import numpy as np<br><br>def poly_fit(x, y, order):<br>    xc = np.asarray(x, float) - 125<br>    return np.polyfit(xc, np.asarray(y, float), order).tolist()<br><br>``` |
+| base (✓) | ```python<br>import numpy as np<br><br>def poly_fit(x, y, order):<br>    xc = np.asarray(x, float) - 125<br>    return np.polyfit(xc, np.asarray(y, float), order).tolist()<br><br>``` |
+| LoRA (✓) | ```python<br>import numpy as np<br><br>def poly_fit(x, y, order):<br>    xc = np.asarray(x, float) - 125<br>    return np.polyfit(xc, np.asarray(y, float), order).tolist()<br><br>``` |
+
+**general / retain / g_factorial — LoRA wrong**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Signal strength] The signal strength is mu = N_fit / N_SM (fitted signal yield over the Standard Model expectation); its uncertainty is dmu = dN_fit / N_SM. mu = 1 means the SM rate.<br>[Degrees of freedom] ndf = number of bins - number of free fit parameters. A polynomial of order n has n+1 parameters; a Gaussian has amplitude, mean and width, and a parameter that is fixed (e.g. th … |
+| reference | ```python<br>import math<br><br>def factorial(n):<br>    return math.factorial(n)<br><br>``` |
+| base (✗) | ```python<br>import math<br>print(math.factorial(5))<br>``` |
+| LoRA (✗) | ```python<br>import math<br>print(math.factorial(5))<br>``` |
+
+**general / retain / g_knowledge — LoRA right**
+
+| | |
+|---|---|
+| prompt | Reference notes (may be irrelevant):<br>[Significance formulas] Simple significance Z = s/sqrt(b); with signal uncertainty Z = s/sqrt(s+b). The profile-likelihood (Asimov) significance, valid also when s is not small compared with b, is Z = sqrt(2((s+b) ln(1+s/b) - s)).<br>[Dataset and release] The analysis uses ATLAS Open Data release 2025e-13tev-beta, skim GamGam, tree 'analysis', read through atlasopenmagic. Only Run 2  … |
+| reference | H2O |
+| base (✓) | H2O. |
+| LoRA (✓) | H2O. |
+
+## 6. Caveats
+- Single run, one seed, 0.5B model; differences of a few points on n≈8 per family are noise (see CIs).
+- Synthetic data are template-generated: ID accuracy partly measures template familiarity.
+- Word-count repetition and keyword grading are crude proxies; code is judged only by hidden test cases, not style.
+- Loss is computed on answer tokens only; the SFT objective also masks the prompt.
