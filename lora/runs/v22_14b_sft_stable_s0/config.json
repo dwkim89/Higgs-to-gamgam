@@ -1,0 +1,23 @@
+{
+ "run": "v22_14b_sft_stable_s0",
+ "note": "14B SFT + framework + H4L + aw_mask boost (seed 0)",
+ "model": "Qwen/Qwen2.5-14B-Instruct",
+ "backend": "nemo-automodel",
+ "epochs": 2,
+ "lr": 0.0002,
+ "lora_r": 16,
+ "numeric_as_code": true,
+ "code_signature": true,
+ "augment": true,
+ "system_prompt": true,
+ "extra_families": true,
+ "retain_set": true,
+ "rag": true,
+ "more_phrases": true,
+ "seed": 0,
+ "general_mix": false,
+ "v8_format": true,
+ "v9_format": true,
+ "batch": 4,
+ "grad_accum": 1
+}
