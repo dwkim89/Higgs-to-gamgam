@@ -1,0 +1,32 @@
+{
+ "base": {
+  "overall": 0.5,
+  "by_capability": {
+   "hist": 0.9444444444444444,
+   "kinematics": 1.0,
+   "pyhf": 0.0,
+   "fitting": 0.5833333333333334,
+   "vector": 0.0,
+   "awkward": 0.3333333333333333
+  },
+  "by_seen": {
+   "True": 0.5666666666666667,
+   "False": 0.4523809523809524
+  }
+ },
+ "SFTv20": {
+  "overall": 1.0,
+  "by_capability": {
+   "hist": 1.0,
+   "kinematics": 1.0,
+   "pyhf": 1.0,
+   "fitting": 1.0,
+   "vector": 1.0,
+   "awkward": 1.0
+  },
+  "by_seen": {
+   "True": 1.0,
+   "False": 1.0
+  }
+ }
+}
