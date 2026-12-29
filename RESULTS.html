@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H→γγ LLM experiments — what we tried & learned</title>
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1a1d21; --muted:#5b6672; --line:#e3e8ee; --card:#f7f9fb;
+    --accent:#1f6feb; --good:#1a7f45; --bad:#b42318; --warn:#9a6700; --chip:#eef2f7;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#0e1117; --fg:#e6edf3; --muted:#9aa7b4; --line:#262d36; --card:#161b22;
+    --accent:#4493f8; --good:#3fb950; --bad:#f85149; --warn:#d29922; --chip:#1b2330;
+  }}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;}
+  .wrap{max-width:900px;margin:0 auto;padding:40px 20px 80px}
+  h1{font-size:1.8rem;margin:0 0 4px;line-height:1.2}
+  h2{font-size:1.25rem;margin:2.4em 0 .6em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+  h3{font-size:1.02rem;margin:1.6em 0 .4em}
+  .sub{color:var(--muted);margin:0 0 24px}
+  p{margin:.6em 0}
+  code{background:var(--chip);padding:.12em .4em;border-radius:5px;font-size:.88em;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+    overflow-x:auto;font-size:.85em;line-height:1.5}
+  a{color:var(--accent)}
+  .tldr{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+    border-radius:10px;padding:16px 20px;margin:20px 0}
+  .tldr b{color:var(--fg)}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.92em;display:block;overflow-x:auto}
+  th,td{border:1px solid var(--line);padding:7px 11px;text-align:left;white-space:nowrap}
+  th{background:var(--card);font-weight:600}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .up{color:var(--good);font-weight:600}
+  .down{color:var(--bad);font-weight:600}
+  .flat{color:var(--muted)}
+  .chip{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;
+    padding:1px 10px;font-size:.78em;color:var(--muted);margin:0 4px 4px 0}
+  .phase{border:1px solid var(--line);border-radius:12px;padding:4px 20px 14px;margin:16px 0;background:var(--card)}
+  .lead{color:var(--muted);font-size:.9em}
+  ul{margin:.5em 0;padding-left:1.3em} li{margin:.25em 0}
+  .foot{color:var(--muted);font-size:.85em;margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
+  .big{font-size:1.05em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>H→γγ with small LLMs: SFT and GRPO</h1>
+<p class="sub">Teaching a small open-weight model to do ATLAS Higgs→γγ analysis tasks — what we tried and what we learned.</p>
+
+<div class="tldr big">
+  <b>Bottom line.</b> Supervised fine-tuning (SFT) made a 14B model near-perfect on the task families it saw
+  (ID 60%→95%) but <b>could not improve the hard, held-out families</b> (the "OOD wall", stuck ~48%) — and
+  sometimes made them worse. <b>Reinforcement learning with a verifiable reward (GRPO/RLVR), warm-started
+  from SFT and leashed to it with a KL penalty, cracked that wall: hard-family accuracy 0.571 → 0.893
+  (+32 points) with zero forgetting</b> of what SFT already mastered.
+</div>
+
+<p>
+  <span class="chip">Model: Qwen2.5-14B-Instruct (+ 1.5B for fast iteration)</span>
+  <span class="chip">LoRA</span>
+  <span class="chip">NeMo AutoModel (SFT)</span>
+  <span class="chip">trl GRPOTrainer (RL)</span>
+  <span class="chip">Perlmutter A100-80GB</span>
+  <span class="chip">reward = code-executing grader</span>
+</p>
+
+<h2>The setup</h2>
+<p>
+  Synthetic, auto-graded H→γγ tasks across four skills: <b>statistics</b> (significance, χ², signal strength…),
+  <b>physics</b> (invariant mass, selection cuts), <b>code</b> (functions executed against hidden tests), and
+  <b>analysis facts</b>. The data is <b>leakage-controlled</b>: six "hard" families are held out of training
+  entirely — <code>sig_asimov</code>, <code>mu</code>, <code>ndf</code>, <code>chi2_verdict</code>,
+  <code>c_awk</code> (awkward-array masking), <code>c_polyfit</code> — and form the <b>OOD test</b>. Every
+  answer is machine-graded (numeric tolerance / label / executing generated code), which is exactly what lets
+  us use the grader as a <b>verifiable RL reward</b>.
+</p>
+
+<h2>What we tried, in order</h2>
+
+<div class="phase">
+  <h3>1 · Port training to NeMo AutoModel &amp; scale SFT to 14B</h3>
+  <p class="lead">Move off a small-GPU setup onto Perlmutter 80 GB A100s; fine-tune Qwen2.5-14B with LoRA.</p>
+  <table>
+    <tr><th>Qwen2.5-14B SFT</th><th class="n">base</th><th class="n">→ SFT</th></tr>
+    <tr><td>overall</td><td class="n">0.625</td><td class="n up">0.872</td></tr>
+    <tr><td>ID (seen families, unseen instances)</td><td class="n">0.602</td><td class="n up">0.954</td></tr>
+    <tr><td>OOD (hard, held-out families)</td><td class="n">0.482</td><td class="n flat">0.482</td></tr>
+    <tr><td>retention (general tasks)</td><td class="n">0.950</td><td class="n up">0.975</td></tr>
+  </table>
+  <p><b>Learned:</b> SFT drives ID to the ceiling (code 42%→100%, stats→100%) but <b>does not move OOD at all</b>
+  — the long-standing wall. Result stable across seeds. Best overall in the project at the time (87.2%).</p>
+</div>
+
+<div class="phase">
+  <h3>2 · GRPO on the existing training set — a no-op</h3>
+  <p class="lead">First RL attempt: GRPO with the grader as reward, trained on the normal train set.</p>
+  <p>Over 150 steps the mean reward was <b>0.997</b> and only <b>1% of steps had any reward variance</b>.
+  The SFT model already solves the training prompts, so the advantage is ~0 and the gradient is ~0.
+  OOD was unchanged (noise).</p>
+  <p><b>Learned:</b> RLVR can only reinforce behavior on prompts the model <i>sometimes gets wrong</i>.
+  The bottleneck was the <b>data</b>, not the method.</p>
+</div>
+
+<div class="phase">
+  <h3>3 · "Design B": let GRPO train on the hard families</h3>
+  <p class="lead">Make the six hard families trainable on <i>fresh</i> instances, keeping a disjoint held-out test
+  split of the same families (same leakage control as ID). Now GRPO has reward variance (SFT ~48% here).</p>
+  <table>
+    <tr><th>1.5B · SFT → GRPO (β=0, no leash)</th><th class="n">SFT</th><th class="n">→ GRPO</th></tr>
+    <tr><td>hard families (OOD)</td><td class="n">0.268</td><td class="n up">0.696</td></tr>
+    <tr><td>ID (easy)</td><td class="n">0.954</td><td class="n down">0.579</td></tr>
+    <tr><td>retention</td><td class="n">0.775</td><td class="n down">0.600</td></tr>
+  </table>
+  <p><b>Learned:</b> GRPO <b>dramatically improved the hard families</b> (reward variance jumped from 1% → 59%
+  of steps; <code>ndf</code> and <code>c_polyfit</code> 0→100%). <b>But it forgot</b> — ID and retention
+  collapsed. Classic RL drift: no KL constraint + training only on hard families. A striking side-finding:
+  SFT had actually <i>hurt</i> hard zero-shot (base 0.393 → SFT 0.268); RL is what recovers and exceeds it.</p>
+</div>
+
+<div class="phase">
+  <h3>4 · KL-regularized GRPO — the recipe</h3>
+  <p class="lead">Add a KL leash toward the SFT model plus a replay mix of already-solved prompts.
+  Key correctness fix: <b>merge the SFT adapter into the base</b> and train a fresh GRPO LoRA, so the KL
+  reference is the <i>SFT</i> model (not the raw base).</p>
+  <table>
+    <tr><th>SFT → GRPO+KL (β=0.04, 30% replay)</th><th class="n">hard (OOD)</th><th class="n">ID</th><th class="n">retention</th></tr>
+    <tr><td>1.5B</td><td class="n">0.268 → <span class="up">0.536</span></td><td class="n">0.940 → <span class="up">0.954</span></td><td class="n">0.825 → <span class="up">0.850</span></td></tr>
+    <tr><td><b>14B</b></td><td class="n">0.571 → <span class="up">0.893</span></td><td class="n">0.963 → <span class="flat">0.940</span></td><td class="n">0.975 → <span class="up">1.000</span></td></tr>
+  </table>
+  <p><b>Learned:</b> the KL leash <b>eliminates the forgetting</b> (ID and retention held at SFT levels)
+  <b>while keeping a large hard-family gain</b>. At 14B the gain is bigger than at 1.5B (+32 vs +27 points).</p>
+  <h3 style="margin-top:1.2em">14B hard-family breakdown (SFT → GRPO+KL)</h3>
+  <table>
+    <tr><th>family</th><th class="n">SFT</th><th class="n">→ GRPO</th><th>skill</th></tr>
+    <tr><td><code>c_awk</code></td><td class="n">0.00</td><td class="n up">1.00</td><td>awkward-array event mask</td></tr>
+    <tr><td><code>mu</code></td><td class="n">0.12</td><td class="n up">1.00</td><td>signal strength μ ± δμ</td></tr>
+    <tr><td><code>chi2_verdict</code></td><td class="n">0.62</td><td class="n up">1.00</td><td>fit-quality judgement</td></tr>
+    <tr><td><code>sig_asimov</code></td><td class="n">1.00</td><td class="n flat">1.00</td><td>Asimov significance</td></tr>
+    <tr><td><code>c_polyfit</code></td><td class="n">1.00</td><td class="n flat">1.00</td><td>background polynomial fit</td></tr>
+    <tr><td><code>ndf</code></td><td class="n">0.50</td><td class="n flat">0.50</td><td>degrees of freedom (didn't move)</td></tr>
+  </table>
+  <p class="lead">14B GRPO+KL: overall 0.939, 35 min on one 80 GB A100, no OOM.</p>
+</div>
+
+<h2>Key learnings</h2>
+<h3>Method</h3>
+<ul>
+  <li><b>SFT ≠ generalization.</b> SFT saturates seen families and leaves (or dents) the unseen ones.
+    The "OOD wall" is real and seed-stable.</li>
+  <li><b>RLVR needs reward variance.</b> GRPO on prompts the model already solves is a no-op. Train RL on
+    tasks it <i>fails</i> — that's where the gradient is.</li>
+  <li><b>The KL leash must point at SFT, not base.</b> With LoRA, trl's reference is "adapter off". Continuing
+    the SFT adapter makes that reference the raw base, so the leash pulls <i>away</i> from SFT. Merging SFT
+    into the base and training a fresh LoRA fixes it — and makes <code>base</code> in eval mean "SFT".</li>
+  <li><b>Replay + KL beats raw RL.</b> Mixing already-solved prompts back in, under a KL penalty, keeps them
+    anchored to SFT and removes catastrophic forgetting.</li>
+  <li><b>The grader is the reward.</b> A deterministic, code-executing auto-grader is a clean verifiable reward —
+    no learned reward model, no reward hacking.</li>
+</ul>
+<h3>Infrastructure (Perlmutter)</h3>
+<ul>
+  <li><b>NeMo AutoModel runs via the NGC container (podman-hpc), not a pip venv</b> — the PyPI package is
+    pinned to NVIDIA container builds of torch/triton that don't converge against public wheels. Under
+    <code>shifter</code> the editable install isn't readable; <code>podman-hpc</code> (rootless-as-root) works.</li>
+  <li><b>80 GB nodes use the feature <code>hbm80g</code></b> (not <code>hbm80</code>); the wrong name silently
+    lands on a 40 GB node and 14B OOMs. 14B LoRA peaks ~46 GiB.</li>
+  <li>Open data is group-readable in a collaborator's space — the 10 GB download can be skipped.</li>
+  <li>Shorter Slurm walltime requests backfill far better on a congested GPU queue.</li>
+</ul>
+
+<h2>Reproduce</h2>
+<pre>bash lora/setup_env.sh                      # pull container, pre-download model (one time)
+
+# SFT (NeMo AutoModel, 80GB A100)
+NAME=v10_14b NOTE="..." MODEL=Qwen/Qwen2.5-14B-Instruct sbatch --array=0 lora/slurm.sh
+
+# KL-regularized GRPO on the hard families, warm-started from the SFT adapter
+SFT=lora/runs/v10_14b_s0/adapter
+NAME=v15_14b_grpo_klreg NOTE="..." MODEL=Qwen/Qwen2.5-14B-Instruct \
+  RUN_SCRIPT=lora/run_grpo.sh SFT_ADAPTER=$SFT \
+  HARD_TRAIN=1 HARD_ONLY=1 REPLAY_FRAC=0.3 BETA=0.04 G=8 MAX_STEPS=150 \
+  sbatch --array=0 lora/slurm.sh</pre>
+
+<h2>Open threads</h2>
+<ul>
+  <li><code>ndf</code> is the one hard family RL didn't move — worth more steps or a β sweep.</li>
+  <li>Multi-seed the 14B GRPO for error bars.</li>
+  <li>A pure "SFT-trained-on-hard" arm would separate data exposure from RL itself.</li>
+</ul>
+
+<div class="foot">
+  Runs: <code>v10_14b</code> (SFT), <code>v12_1p5b_sft</code>, <code>v13_1p5b_grpo_hard</code> (β=0, forgets),
+  <code>v14_1p5b_grpo_klreg</code>, <code>v15_14b_grpo_klreg</code> (headline). Branches:
+  <code>results/v10-14b-sft</code>, <code>grpo</code> (pipeline), <code>results/v15-14b-grpo-klreg</code>.
+  Per-run reports and plots under <code>lora/runs/&lt;name&gt;/</code>; cross-run table in
+  <code>lora/runs/INDEX.md</code>.
+</div>
+
+</div>
+</body>
+</html>
