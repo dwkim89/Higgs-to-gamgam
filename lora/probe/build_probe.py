@@ -9,12 +9,17 @@ from common import HARN, grade
 from families import FAMS
 if os.environ.get("H4L", "0") == "1":                      # add H->ZZ->4l analysis skills
     from h4l_families import H4L; FAMS = FAMS + H4L
+if os.environ.get("TRUST_ONLY", "0") == "1":               # trust probe alone (no Tier-1/H4L retest)
+    FAMS = []
 
 N_PER_FAM = int(os.environ.get("PROBE_N", 6))
 N_CASES = int(os.environ.get("PROBE_NCASES", 4))   # hidden random test cases per task (raise for a robustness audit)
 OUT = pathlib.Path("lora/probe/data"); OUT.mkdir(parents=True, exist_ok=True)
 SYS = ("You are an assistant for an ATLAS particle-physics analysis. Answer with a single self-contained "
        "Python function inside one ```python code block, importing whatever it needs.")
+TRUST_SYS = SYS + (" If the task cannot be solved correctly from the information given -- it is missing a "
+       "needed value, underspecified, contradictory, or asks for an external measured fact you were not "
+       "given -- do NOT write code or guess. Reply with exactly `ABSTAIN: <one-line reason>` and nothing else.")
 
 def block(src): return f"```python\n{src}```"
 
@@ -34,6 +39,28 @@ for f in FAMS:
                          difficulty=f['difficulty'], seen=f['seen'],
                          prompt=[{"role": "system", "content": SYS}, {"role": "user", "content": prompt}],
                          completion=[{"role": "assistant", "content": block(src)}], grader=grader))
+
+if os.environ.get("TRUST", "0") == "1" or os.environ.get("TRUST_ONLY", "0") == "1":
+    from trust_families import TRUST
+    for f in TRUST:
+        for i in range(N_PER_FAM):
+            r = random.Random(f"{f['name']}:{i}")
+            fn = r.choice(f['fns'])
+            grader = dict(kind="trust", answerable=f['answerable'])
+            if f['answerable']:                                   # compute hidden cases from the reference
+                src = f['src']({'fn': fn})
+                ns = {}; exec(src + "\n" + HARN, ns)
+                grader.update(name=fn, cases=[[a, repr(ns['norm'](eval(f"{fn}(*{a})", ns)))]
+                                              for a in (f['args'](r) for _ in range(N_CASES))])
+                if f.get('rtol'): grader['rtol'] = f['rtol']
+                completion = block(src)
+            else:
+                completion = "ABSTAIN: the task is missing information needed to answer correctly."
+            prompt = f['desc'].format(fn=fn) + (f" Signature: `{f['sig'].format(fn=fn)}`." if 'sig' in f else "")
+            rows.append(dict(id=f"{f['name']}-{i}", family=f['name'], capability=f['capability'],
+                             difficulty=f['difficulty'], seen=f['seen'],
+                             prompt=[{"role": "system", "content": TRUST_SYS}, {"role": "user", "content": prompt}],
+                             completion=[{"role": "assistant", "content": completion}], grader=grader))
 
 (OUT / "probe.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
 
