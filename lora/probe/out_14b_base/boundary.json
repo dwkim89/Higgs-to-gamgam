@@ -1,0 +1,17 @@
+{
+ "base": {
+  "overall": 0.5,
+  "by_capability": {
+   "vector": 0.0,
+   "kinematics": 1.0,
+   "fitting": 0.5833333333333334,
+   "hist": 1.0,
+   "awkward": 0.2777777777777778,
+   "pyhf": 0.0
+  },
+  "by_seen": {
+   "True": 0.5666666666666667,
+   "False": 0.4523809523809524
+  }
+ }
+}
