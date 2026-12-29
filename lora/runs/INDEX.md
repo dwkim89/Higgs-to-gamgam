@@ -17,6 +17,7 @@ One row per run (LoRA-tuned model; `base` = untuned model on the same test set).
 | [v18_14b_grpo_fw_s0](v18_14b_grpo_fw_s0/REPORT.md) | 94.1% | 92.9% | 94.2% | 91.1% | 98%→98% | 90.2% | 96% | 31 | 94% | 91% | 67% | 100% | 62% | 100% | 94% | 98% |
 | [v19_14b_sft_fw_e3_s0](v19_14b_sft_fw_e3_s0/REPORT.md) | 94.6% | 65.7% | 94.2% | 94.6% | 98%→98% | 90.7% | 96% | 19 | 88% | 92% | 67% | 100% | 62% | 100% | 100% | 98% |
 | [v1_baseline](v1_baseline/REPORT.md) | 36.4% | 6.2% | 44.1% | 8.3% | – | 33.8% | 100% | 13 | 75% | 56% | 24% | 33% | nan% | 0% | 12% | nan% |
+| [v20_14b_sft_fw2_s0](v20_14b_sft_fw2_s0/REPORT.md) | 95.6% | 65.7% | 95.8% | 92.9% | 98%→98% | 91.7% | 96% | 13 | 100% | 95% | 67% | 100% | 50% | 100% | 100% | 98% |
 | [v2_code_arith](v2_code_arith/REPORT.md) | 34.5% | 10.2% | 43.3% | 2.1% | – | 31.4% | 96% | 8 | 8% | 46% | 36% | 49% | nan% | 6% | 0% | nan% |
 | [v3_1.5B](v3_1.5B/REPORT.md) | 51.8% | 15.0% | 58.4% | 27.1% | – | 49.6% | 100% | 26 | 58% | 60% | 23% | 68% | nan% | 44% | 19% | nan% |
 | [v4_1.5B_2ep_sys](v4_1.5B_2ep_sys/REPORT.md) | 65.1% | 32.6% | 69.5% | 20.8% | 88%→95% | 62.8% | 100% | 22 | 0% | 72% | 18% | 91% | nan% | 31% | 16% | 95% |
@@ -55,6 +56,8 @@ One row per run (LoRA-tuned model; `base` = untuned model on the same test set).
   settings: `model=Qwen/Qwen2.5-14B-Instruct`, `backend=nemo-automodel`, `epochs=3`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=4`, `grad_accum=1`
 - **v1_baseline** — Baseline. Numeric answers as text (model does arithmetic). 2 train phrasings/family, no augmentation. Some held-out code phrasings omit the signature.  
   settings: `model=Qwen/Qwen2.5-0.5B-Instruct`, `epochs=4`, `lora_r=16`, `lr=0.0002`
+- **v20_14b_sft_fw2_s0** — 14B SFT+framework, fixed aw_mask reference (seed 0)  
+  settings: `model=Qwen/Qwen2.5-14B-Instruct`, `backend=nemo-automodel`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`, `system_prompt=True`, `extra_families=True`, `retain_set=True`, `rag=True`, `more_phrases=True`, `seed=0`, `general_mix=False`, `v8_format=True`, `v9_format=True`, `batch=4`, `grad_accum=1`
 - **v2_code_arith** — Numeric answers = formula + python print (executed); every code prompt states the signature; train prompts get 6 wrapper phrasings; 2 epochs (v1: 4).  
   settings: `model=Qwen/Qwen2.5-0.5B-Instruct`, `epochs=2`, `lr=0.0002`, `lora_r=16`, `numeric_as_code=True`, `code_signature=True`, `augment=True`
 - **v3_1.5B** — v2 settings (executed arithmetic, code signatures, augmented phrasings) on Qwen2.5-1.5B-Instruct, 3 epochs (v2: 0.5B, 2 epochs).  
