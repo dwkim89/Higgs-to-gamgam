@@ -12,6 +12,7 @@ CKPT_ROOT=${CKPT_ROOT:-$SCRATCH/hyy_runs}
 export RUN=lora/runs/$NAME MODEL=${MODEL:-Qwen/Qwen2.5-14B-Instruct} EPOCHS=${EPOCHS:-2} LR=${LR:-2e-4} R=${R:-16}
 export NUMERIC_AS_CODE=${NUMERIC_AS_CODE:-1} CODE_SIGNATURE=${CODE_SIGNATURE:-1} AUGMENT=${AUGMENT:-1}
 export SYSTEM_PROMPT=${SYSTEM_PROMPT:-1} EXTRA_FAMILIES=${EXTRA_FAMILIES:-1} RETAIN_SET=${RETAIN_SET:-1} RAG=${RAG:-1} MORE_PHRASES=${MORE_PHRASES:-1} SEED=${SEED:-0} GENERAL_MIX=${GENERAL_MIX:-0} V8_FORMAT=${V8_FORMAT:-1} V9_FORMAT=${V9_FORMAT:-1} BATCH=${BATCH:-8} GRAD_ACCUM=${GRAD_ACCUM:-1}
+export HARD_TRAIN=${HARD_TRAIN:-0} FRAMEWORK=${FRAMEWORK:-0}
 CKPT=$CKPT_ROOT/$NAME/ckpt
 [ -e "$RUN/results.jsonl" ] && { echo "$RUN already has results; pick a new NAME"; exit 1; }
 mkdir -p "$RUN" "$CKPT"
@@ -20,6 +21,7 @@ mkdir -p "$RUN" "$CKPT"
 # `python -I` subprocess, which ignores user-site / PYTHONPATH — so test with -I and install into the
 # SYSTEM site. Writes land in the container's ephemeral overlay (gone after the job); cheap to redo.
 $PYBIN -I -c "import awkward" 2>/dev/null || pip install -q awkward
+[ "${FRAMEWORK:-0}" = "1" ] && { $PYBIN -I -c "import vector,pyhf,scipy,hist,iminuit,uproot" 2>/dev/null || pip install -q awkward uproot vector hist lmfit iminuit pyhf cabinetry; }
 
 $PYBIN - <<PY
 import json, os

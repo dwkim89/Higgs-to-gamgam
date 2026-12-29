@@ -129,14 +129,16 @@ reg("crack", "physics", "easy",
                dict(kind="choice", options=["in the crack", "outside the crack"], correct=_cr(p))))
 
 # ---------------- code generation (executed against hidden cases) ----------------
-def code_fam(name, diff, phr, sample, src, argsgen, ood=False, cat="code", retain=False):
+def code_fam(name, diff, phr, sample, src, argsgen, ood=False, cat="code", retain=False, rtol=None):
     def solve(p):
         s = src(p); r = U(p['seed']); ns = {"ak": ak, "np": np, "math": math}
         exec(s + "\n" + HARN, ns)
         cases = []
         for _ in range(4):
             a = argsgen(r, p); cases.append([a, repr(ns['norm'](eval(f"{p['fn']}(*{a})", ns)))])
-        return f"```python\n{s}\n```", dict(kind="code", name=p['fn'], cases=cases)
+        g = dict(kind="code", name=p['fn'], cases=cases)
+        if rtol is not None: g["rtol"] = rtol   # looser tolerance for float-returning framework tasks
+        return f"```python\n{s}\n```", g
     reg(name, cat, diff, phr, sample, solve, ood, retain)
 rf = lambda r, a, b, n=2: round(r.uniform(a, b), n)
 FN = lambda *names: (lambda r: r.choice(names))
@@ -334,6 +336,21 @@ if GENERAL_MIX:
     reg("g_know_mix", "general", "easy", ["{q}"] * 3, lambda r: (lambda i: dict(i=i, q=KNOW2[i][0]))(r.randrange(len(KNOW2))),
         lambda p: (KNOW2[p['i']][1], dict(kind="all", words=[KNOW2[p['i']][1]])))
     FAM["g_know_mix"]['train_only'] = True
+# Tier-1 HEP-framework code families (awkward/vector/hist/fitting/pyhf), single source = lora/probe/families.py.
+# Registered as normal trainable code families: SFT learns them, GRPO (HARD_TRAIN) hardens them; the probe
+# (lora/probe, disjoint instances) is the external held-out gate. Build must run where the packages import.
+FRAMEWORK = os.environ.get("FRAMEWORK", "0") == "1"
+if FRAMEWORK:
+    sys.path.insert(0, str(pathlib.Path(__file__).parent / "probe"))
+    from families import FAMS as _FW
+    for _f in _FW:
+        _sig = " Signature: `" + _f['sig'] + "`."
+        _phr = [_f['desc'] + _sig, "Implement this function. " + _f['desc'] + _sig, "Python task — " + _f['desc'] + _sig]
+        _mk = lambda fw: (lambda r: dict(fn=r.choice(fw['fns']), seed=r.randrange(10**6), **(fw['const'](r) if 'const' in fw else {})),
+                          (lambda p: fw['src'](p)), (lambda r, p: fw['args'](r)))
+        _s, _sr, _ag = _mk(_f)
+        code_fam("fw_" + _f['name'], _f['difficulty'], _phr, _s, _sr, _ag, cat=_f['capability'], rtol=_f.get('rtol'))
+
 WRAPS = [lambda q: q, lambda q: "Quick question: " + q, lambda q: q + " Show the formula you use.",
          lambda q: "For the H->yy analysis: " + q, lambda q: q + " Keep it short.", lambda q: "Can you help? " + q]
 
