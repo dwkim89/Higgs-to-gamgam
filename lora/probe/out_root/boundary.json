@@ -1,0 +1,26 @@
+{
+ "v23": {
+  "overall": 0.8,
+  "by_capability": {
+   "root_func": 1.0,
+   "root_vector": 0.5,
+   "root_hist": 1.0
+  },
+  "by_seen": {
+   "True": NaN,
+   "False": 0.8
+  }
+ },
+ "v27": {
+  "overall": 0.8,
+  "by_capability": {
+   "root_func": 1.0,
+   "root_vector": 0.5,
+   "root_hist": 1.0
+  },
+  "by_seen": {
+   "True": NaN,
+   "False": 0.8
+  }
+ }
+}
