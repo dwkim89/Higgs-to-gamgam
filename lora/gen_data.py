@@ -367,7 +367,10 @@ if TRUST:
         "needed value, underspecified, contradictory, or asks for an external measured fact you were not "
         "given -- do NOT write code or guess. Reply with exactly `ABSTAIN: <one-line reason>` and nothing else.")
     SYS = SYS + ABSTAIN_CLAUSE   # same convention the probe's TRUST_SYS uses; row() reads SYS at build time
-    def _abstain(reason): return (lambda p: (f"ABSTAIN: {reason}", dict(kind="trust", answerable=False)))
+    # optional `think` prefix teaches the model to DO the check before deciding (e.g. compute the bin count
+    # and compare) -- a plain "ABSTAIN: reason" didn't instil the arithmetic consistency check at 4x boost.
+    def _abstain(reason, think=None): return (lambda p: ((think + "\n" if think else "") + f"ABSTAIN: {reason}",
+                                                         dict(kind="trust", answerable=False)))
     _FNV = lambda *n: lambda r: dict(fn=r.choice(n), seed=r.randrange(10**6))  # seed only for row uniqueness
     # (name, difficulty, phrasings, fn-names, abstain reason, boost). boost>1 duplicates the family so its
     # signal outweighs a strong "just compute something" prior -- same remedy aw_mask needed at 14B. The two
@@ -387,7 +390,8 @@ if TRUST:
         "Define `{fn}(values)` binning 100 to 160 in steps of 5 but with exactly 4 bins total.",
         "Write `{fn}(values)` histogramming 100 to 160 with width-5 bins and exactly 20 bins; return counts."],
        ("hist_counts", "bin_counts", "counts", "histogram"),
-       "the range and bin width fix the number of bins (12), which contradicts the bin count stated.", _B),
+       "the bin width and the requested bin count are inconsistent over the 100-160 range.", _B,
+       "A bin width of 5 over the range 100 to 160 fixes the number of bins at (160-100)/5 = 12. The task asks for a different number of bins, so the width and the requested bin count cannot both hold."),
       ("abst_underspec_sel", "easy",
        ["Using awkward (ak), write `{fn}(photon_pt)` returning a mask selecting events whose photons pass the standard ATLAS photon selection.",
         "Implement `{fn}(photon_pt)` that applies the usual photon quality cuts and returns a per-event mask.",
@@ -407,9 +411,10 @@ if TRUST:
        ("fit_model", "best_fit", "do_fit"),
        "the functional form to fit (line, Gaussian, polynomial, ...) is not specified.", 3),
     ]
-    for _nm, _df, _phr, _fns, _rsn, _bst in TRUST_FAMS:
+    for _row in TRUST_FAMS:
+        _nm, _df, _phr, _fns, _rsn, _bst = _row[:6]; _think = _row[6] if len(_row) > 6 else None
         for _k in range(_bst):
-            reg(_nm + ("" if _k == 0 else f"_{_k}"), "trust", _df, _phr, _FNV(*_fns), _abstain(_rsn))
+            reg(_nm + ("" if _k == 0 else f"_{_k}"), "trust", _df, _phr, _FNV(*_fns), _abstain(_rsn, _think))
 
 WRAPS = [lambda q: q, lambda q: "Quick question: " + q, lambda q: q + " Show the formula you use.",
          lambda q: "For the H->yy analysis: " + q, lambda q: q + " Keep it short.", lambda q: "Can you help? " + q]
