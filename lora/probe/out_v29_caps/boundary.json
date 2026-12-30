@@ -1,0 +1,38 @@
+{
+ "v23": {
+  "overall": 1.0,
+  "by_capability": {
+   "pyhf": 1.0,
+   "h4l_mass": 1.0,
+   "vector": 1.0,
+   "h4l_select": 1.0,
+   "h4l_pairing": 1.0,
+   "fitting": 1.0,
+   "kinematics": 1.0,
+   "hist": 1.0,
+   "awkward": 1.0
+  },
+  "by_seen": {
+   "True": 1.0,
+   "False": 1.0
+  }
+ },
+ "v29": {
+  "overall": 1.0,
+  "by_capability": {
+   "pyhf": 1.0,
+   "h4l_mass": 1.0,
+   "vector": 1.0,
+   "h4l_select": 1.0,
+   "h4l_pairing": 1.0,
+   "fitting": 1.0,
+   "kinematics": 1.0,
+   "hist": 1.0,
+   "awkward": 1.0
+  },
+  "by_seen": {
+   "True": 1.0,
+   "False": 1.0
+  }
+ }
+}
