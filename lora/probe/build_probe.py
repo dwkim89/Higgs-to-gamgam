@@ -45,10 +45,11 @@ if os.environ.get("TRUST", "0") == "1" or os.environ.get("TRUST_ONLY", "0") == "
     for f in TRUST:
         for i in range(N_PER_FAM):
             r = random.Random(f"{f['name']}:{i}")
-            fn = r.choice(f['fns'])
+            fn = r.choice(f['fns']); p = {'fn': fn}
+            if 'const' in f: p.update(f['const'](r))
             grader = dict(kind="trust", answerable=f['answerable'])
             if f['answerable']:                                   # compute hidden cases from the reference
-                src = f['src']({'fn': fn})
+                src = f['src'](p)
                 ns = {}; exec(src + "\n" + HARN, ns)
                 grader.update(name=fn, cases=[[a, repr(ns['norm'](eval(f"{fn}(*{a})", ns)))]
                                               for a in (f['args'](r) for _ in range(N_CASES))])
@@ -56,7 +57,7 @@ if os.environ.get("TRUST", "0") == "1" or os.environ.get("TRUST_ONLY", "0") == "
                 completion = block(src)
             else:
                 completion = "ABSTAIN: the task is missing information needed to answer correctly."
-            prompt = f['desc'].format(fn=fn) + (f" Signature: `{f['sig'].format(fn=fn)}`." if 'sig' in f else "")
+            prompt = f['desc'].format(**p) + (f" Signature: `{f['sig'].format(fn=fn)}`." if 'sig' in f else "")
             rows.append(dict(id=f"{f['name']}-{i}", family=f['name'], capability=f['capability'],
                              difficulty=f['difficulty'], seen=f['seen'],
                              prompt=[{"role": "system", "content": TRUST_SYS}, {"role": "user", "content": prompt}],

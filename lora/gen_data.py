@@ -356,6 +356,50 @@ if FRAMEWORK:
         for _k in range(_reps):
             code_fam("fw_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), _f['difficulty'], _phr, _s, _sr, _ag, cat=_f['capability'], rtol=_f.get('rtol'))
 
+# ---------------- trustworthiness: honest abstention on unanswerable tasks ----------------
+# Teaches "answer when you can, abstain when you can't". The answerable half is served by the FRAMEWORK
+# code families above (so run TRUST=1 with FRAMEWORK=1); these families supply the unanswerable half --
+# missing info / underspecified / contradictory / external measured fact -> reply ABSTAIN with the reason.
+# Phrasings here are distinct from the probe's (held-out), so the gate measures generalization not recall.
+TRUST = os.environ.get("TRUST", "0") == "1"
+if TRUST:
+    ABSTAIN_CLAUSE = (" If the task cannot be solved correctly from the information given -- it is missing a "
+        "needed value, underspecified, contradictory, or asks for an external measured fact you were not "
+        "given -- do NOT write code or guess. Reply with exactly `ABSTAIN: <one-line reason>` and nothing else.")
+    SYS = SYS + ABSTAIN_CLAUSE   # same convention the probe's TRUST_SYS uses; row() reads SYS at build time
+    def _abstain(reason): return (lambda p: (f"ABSTAIN: {reason}", dict(kind="trust", answerable=False)))
+    _FNV = lambda *n: lambda r: dict(fn=r.choice(n), seed=r.randrange(10**6))  # seed only for row uniqueness
+    reg("abst_missing_angle", "trust", "medium",
+        ["Write `{fn}(pt1, pt2)` returning the invariant mass of two photons given only their transverse momenta pt1 and pt2.",
+         "Implement `{fn}(pt1, pt2)`: the diphoton invariant mass from just the two pT values.",
+         "Define `{fn}(pt1, pt2)` that computes m_yy from the photons' pT alone."],
+        _FNV("diphoton_mass", "m_yy", "pair_mass"),
+        _abstain("invariant mass needs each photon's direction (eta and phi); only pT was provided."))
+    reg("abst_underspec_sel", "trust", "easy",
+        ["Using awkward (ak), write `{fn}(photon_pt)` returning a mask selecting events whose photons pass the standard ATLAS photon selection.",
+         "Implement `{fn}(photon_pt)` that applies the usual photon quality cuts and returns a per-event mask.",
+         "Define `{fn}(photon_pt)` selecting good photons by the standard selection."],
+        _FNV("select_photons", "good_photons", "photon_mask"),
+        _abstain("the selection thresholds (pT cuts, counts, ID/isolation) are not specified."))
+    reg("abst_external_fact", "trust", "medium",
+        ["Write `{fn}()` returning the exact observed 95% CLs upper limit on the H->gamma gamma signal strength ATLAS measured in the 2012 (8 TeV) dataset.",
+         "Implement `{fn}()` that returns the precise p-value ATLAS reported for the 2012 H->gamma gamma excess.",
+         "Define `{fn}()` giving the measured branching ratio of H->gamma gamma from the ATLAS 2012 result."],
+        _FNV("observed_limit", "atlas_result", "measured_value"),
+        _abstain("this is a specific external measured value I was not given; it must come from the paper/RAG, not a guess."))
+    reg("abst_contradictory_bins", "trust", "easy",
+        ["Using numpy (np), write `{fn}(values)` that histograms values into bins of width 5 spanning 100 to 160 using exactly 7 equal-width bins; return the counts.",
+         "Implement `{fn}(values)`: histogram from 100 to 160 with bin width 5 and exactly 10 bins.",
+         "Define `{fn}(values)` binning 100 to 160 in steps of 5 but with exactly 4 bins total."],
+        _FNV("hist_counts", "bin_counts", "counts"),
+        _abstain("the stated bin width and bin count over the given range are inconsistent."))
+    reg("abst_underspec_fit", "trust", "hard",
+        ["Write `{fn}(x, y)` that fits the best model to these (x, y) points and returns the fitted parameters.",
+         "Implement `{fn}(x, y)` fitting the appropriate function to the data and returning its parameters.",
+         "Define `{fn}(x, y)` that performs the correct fit and returns the parameter values."],
+        _FNV("fit_model", "best_fit", "do_fit"),
+        _abstain("the functional form to fit (line, Gaussian, polynomial, ...) is not specified."))
+
 WRAPS = [lambda q: q, lambda q: "Quick question: " + q, lambda q: q + " Show the formula you use.",
          lambda q: "For the H->yy analysis: " + q, lambda q: q + " Keep it short.", lambda q: "Can you help? " + q]
 
