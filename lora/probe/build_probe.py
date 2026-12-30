@@ -11,6 +11,8 @@ if os.environ.get("H4L", "0") == "1":                      # add H->ZZ->4l analy
     from h4l_families import H4L; FAMS = FAMS + H4L
 if os.environ.get("TRUST_ONLY", "0") == "1":               # trust probe alone (no Tier-1/H4L retest)
     FAMS = []
+if os.environ.get("ROOT_ONLY", "0") == "1":                # Tier-2 pyROOT probe alone (needs ROOT at build time)
+    from families_root import ROOT_FAMS; FAMS = ROOT_FAMS
 
 N_PER_FAM = int(os.environ.get("PROBE_N", 6))
 N_CASES = int(os.environ.get("PROBE_NCASES", 4))   # hidden random test cases per task (raise for a robustness audit)

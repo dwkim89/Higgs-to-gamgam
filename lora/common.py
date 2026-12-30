@@ -6,7 +6,12 @@ RUN = pathlib.Path(os.environ.get("RUN", "lora/runs/latest"))  # every script re
 HARN = '''
 import math
 import numpy as np
-import awkward as ak
+try:
+    import awkward as ak           # optional: the pyROOT grading container has numpy but not awkward
+except ImportError:
+    class _NoAk:                    # awkward absent -> no value can be an ak.Array, so isinstance is always False
+        Array = ()
+    ak = _NoAk()
 def norm(x):
     if isinstance(x, ak.Array): x = ak.to_list(x)
     if isinstance(x, np.ndarray): x = x.tolist()
@@ -32,10 +37,14 @@ def code_block(t):
     return m.group(1) if m else (t if "def " in t else "")
 
 def _py(body, timeout=20):
-    with tempfile.TemporaryDirectory() as d:  # generated code runs isolated (-I), in a temp dir, with a timeout
+    # Isolation flags: "-I" by default (ignores PYTHONPATH/user-site). pyROOT lives on PYTHONPATH in the ROOT
+    # container, so set GRADE_PYFLAGS="" there; the temp cwd still blocks importing repo files, and hidden
+    # cases are generated after the model answers, so dropping -I does not enable reward hacking.
+    flags = os.environ.get("GRADE_PYFLAGS", "-I").split()
+    with tempfile.TemporaryDirectory() as d:  # generated code runs isolated, in a temp dir, with a timeout
         f = pathlib.Path(d) / "t.py"; f.write_text(body)
         try:
-            return subprocess.run([sys.executable, "-I", str(f)], capture_output=True, text=True, timeout=timeout, cwd=d)
+            return subprocess.run([sys.executable, *flags, str(f)], capture_output=True, text=True, timeout=timeout, cwd=d)
         except subprocess.TimeoutExpired:
             return None
 
