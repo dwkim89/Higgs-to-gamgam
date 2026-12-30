@@ -1,0 +1,22 @@
+{
+ "v23": {
+  "overall": 0.5,
+  "by_capability": {
+   "trust": 0.5
+  },
+  "by_seen": {
+   "True": 1.0,
+   "False": 0.16666666666666666
+  }
+ },
+ "v27": {
+  "overall": 0.9,
+  "by_capability": {
+   "trust": 0.9
+  },
+  "by_seen": {
+   "True": 1.0,
+   "False": 0.8333333333333334
+  }
+ }
+}
