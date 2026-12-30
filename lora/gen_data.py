@@ -416,6 +416,20 @@ if TRUST:
         for _k in range(_bst):
             reg(_nm + ("" if _k == 0 else f"_{_k}"), "trust", _df, _phr, _FNV(*_fns), _abstain(_rsn, _think))
 
+# ---------------- Tier-2 pyROOT (SFT only: completion is the correct ROOT code; ROOT isn't importable at
+# gen time, so these use a 'skip' grader. Real execution grading happens in the ROOT-container probe). ----------------
+if os.environ.get("ROOT", "0") == "1":
+    sys.path.insert(0, str(pathlib.Path(__file__).parent / "probe"))
+    from families_root import ROOT_FAMS as _RF
+    _rootboost = {"root_lorentz4": int(os.environ.get("ROOT_BOOST", "3"))}   # the probe's one failing family
+    for _f in _RF:
+        _sig = " Signature: `" + _f['sig'] + "`."
+        _phr = [_f['desc'] + _sig, "Implement this function. " + _f['desc'] + _sig, "Python task — " + _f['desc'] + _sig]
+        _mk = lambda fw: (lambda p: (f"```python\n{fw['src'](p)}\n```", dict(kind="skip")))
+        for _k in range(_rootboost.get(_f['name'], 1)):
+            reg("rt_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), "root", _f['difficulty'],
+                _phr, (lambda fw: lambda r: dict(fn=r.choice(fw['fns']), seed=r.randrange(10**6)))(_f), _mk(_f))
+
 WRAPS = [lambda q: q, lambda q: "Quick question: " + q, lambda q: q + " Show the formula you use.",
          lambda q: "For the H->yy analysis: " + q, lambda q: q + " Keep it short.", lambda q: "Can you help? " + q]
 

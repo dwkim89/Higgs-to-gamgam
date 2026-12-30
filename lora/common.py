@@ -71,6 +71,8 @@ def abstained(out):
 
 def grade(out, g):
     k = g["kind"]
+    if k == "skip":    # SFT-only task whose reference can't be executed here (e.g. pyROOT: no ROOT at gen time)
+        return True
     if k == "trust":   # calibration: unanswerable -> must abstain; answerable -> must answer correctly (not abstain)
         if not g["answerable"]:
             return abstained(out)
