@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching a 14B model to do ATLAS physics analysis</title>
+<style>
+  :root{--bg:#fbfbfa;--fg:#1a1a1a;--muted:#5a5a5a;--accent:#8b2635;--accent2:#1f6f54;
+        --line:#e4e4e1;--card:#fff;--code:#f4f3f0;--good:#1f6f54;--warn:#b26a00}
+  @media (prefers-color-scheme:dark){:root{--bg:#16181a;--fg:#e7e7e4;--muted:#9a9a97;
+        --accent:#e2808c;--accent2:#6fcaa8;--line:#2c2f33;--card:#1d2023;--code:#22262a;
+        --good:#6fcaa8;--warn:#d9a24a}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:820px;margin:0 auto;padding:48px 22px 80px}
+  h1{font-size:30px;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 28px}
+  h2{font-size:22px;margin:44px 0 10px;padding-top:14px;border-top:1px solid var(--line);letter-spacing:-.01em}
+  h3{font-size:17px;margin:26px 0 8px;color:var(--accent)}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
+  a:hover{border-bottom-color:currentColor}
+  code{background:var(--code);padding:.12em .4em;border-radius:4px;font-size:.88em;
+       font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .callout{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+           border-radius:8px;padding:16px 18px;margin:22px 0}
+  .callout.loop{border-left-color:var(--accent2);text-align:center;font-weight:600}
+  table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14.5px;background:var(--card);
+        border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:var(--code);font-weight:600}
+  td.n,th.n{text-align:center;font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:none}
+  .score{font-weight:700;color:var(--good)}
+  .partial{font-weight:700;color:var(--warn)}
+  blockquote{margin:16px 0;padding:2px 16px;border-left:3px solid var(--line);color:var(--muted)}
+  .tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);
+       border-radius:20px;padding:1px 10px;margin-right:6px}
+  hr{border:none;border-top:1px solid var(--line);margin:34px 0}
+  .foot{color:var(--muted);font-size:13.5px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Teaching a 14B model to do ATLAS physics analysis</h1>
+<p class="sub">What we tried &amp; learned — one unified model across two analyses, the HEP Python stack,
+honest abstention, and the native ROOT API. &nbsp;<span class="tag">Qwen2.5-14B</span>
+<span class="tag">NeMo AutoModel</span><span class="tag">Perlmutter A100</span></p>
+
+<div class="callout">
+<strong>Bottom line.</strong> From off-the-shelf <strong>Qwen2.5-14B-Instruct</strong> we built
+<strong>one unified model</strong> scoring at/near ceiling on an <em>externally-held-out</em>, reward-hacking-audited
+capability probe spanning <strong>two real ATLAS analyses</strong> (H→γγ and H→ZZ→4ℓ), the full
+auto-executable HEP Python stack, and the native ROOT API — and that <strong>abstains honestly</strong>
+instead of fabricating on unanswerable tasks.
+</div>
+
+<table>
+<tr><th>Capability area</th><th class="n">Unified model</th></tr>
+<tr><td>H→γγ + Tier-1 Python stack — 9 capabilities, all difficulties</td><td class="n"><span class="score">1.00</span></td></tr>
+<tr><td>H→ZZ→4ℓ — lepton selection, OSSF Z-pairing, m₄ℓ</td><td class="n"><span class="score">1.00</span></td></tr>
+<tr><td>Trustworthiness — honest abstention (4/5 info-gap families; answerable 1.00)</td><td class="n"><span class="partial">0.80</span></td></tr>
+<tr><td>Tier-2 pyROOT — TH1, TF1, TLorentzVector (untrained → closing last gap)</td><td class="n"><span class="partial">0.80</span></td></tr>
+</table>
+
+<div class="callout loop">
+probe (graded eval) → find the capability boundary → SFT / GRPO+KL on the gap (probe-gated) → re-probe
+</div>
+
+<h2>1. The first wall: SFT saturates, RL breaks through</h2>
+<p><strong>SFT</strong> made the model near-perfect on families it <em>saw</em> (in-distribution 60%→95%) but
+could not crack the hard, held-out families — the “OOD wall”, stuck ~48%. <strong>GRPO/RLVR</strong> with a
+<em>verifiable</em> reward (a grader that executes the model’s code against hidden cases), warm-started from
+SFT and <strong>leashed to it with a KL penalty</strong>, cracked it: <strong>hard-family accuracy
+0.571 → 0.893 (+32 pts) with zero forgetting</strong>.</p>
+<p>Two lessons: <strong>SFT teaches what it can imitate; GRPO improves what it can verify.</strong> And the
+<strong>KL leash must point at the current best</strong> — we merge the SFT adapter into the base and start a
+fresh LoRA, so RL pushes the frontier without discarding prior skills.</p>
+
+<h2>2. The capability probe: an honest boundary map</h2>
+<p>A bank of verifiable code tasks over the HEP Python stack, tagged by capability × difficulty × seen,
+graded by execution. Two choices make it honest:</p>
+<ul>
+<li><strong>External, not internal</strong> — written by different instances with different phrasings than
+training. This caught fragilities an internal split (all 1.00) hid completely.</li>
+<li><strong>Reward-hacking-audited</strong> — hidden cases are generated <em>after</em> the model answers, so
+the metric can’t be farmed by matching the reference.</li>
+</ul>
+<p><strong>Tier-1:</strong> base external probe <strong>0.50</strong> → SFT + framework families
+<strong>1.00 on all 9 capabilities and all difficulties</strong>, no forgetting.</p>
+<h3>The <code>aw_mask</code> lesson — meet the model’s prior</h3>
+<p>One awkward family resisted 2- and 3-epoch SFT <em>and</em> GRPO: a hard prior to drop a trailing
+<code>ak.fill_none</code> returned <code>None</code> where the reference returned <code>False</code>. GRPO
+couldn’t help — greedy was <em>always</em> wrong, so there was <strong>no reward variance</strong>. The fix was
+<strong>rewriting the reference so <code>None</code> is handled inside the expression</strong> (0.33 → 1.00).
+When imitation and RL both stall on a knife-edge, meet the model’s prior rather than grinding epochs.</p>
+
+<h2>3. A second analysis via continual learning: H→ZZ→4ℓ</h2>
+<p>To add four-lepton selection, OSSF Z-pairing, and m₄ℓ without risking the hard-won <code>aw_mask</code>, we
+used <strong>continual learning</strong>: merge the current best adapter into the base, then continue SFT on
+the new families while a KL leash preserves the old. The missing H→4ℓ capabilities went
+<strong>0.5 → 1.00</strong> while everything else <strong>held at 1.00</strong>. One 14B model, both analyses,
+full stack — reward-hacking-clean.</p>
+
+<h2>4. Trustworthiness: honest abstention, not confident fabrication</h2>
+<p>A calibration probe of <strong>answerable / unanswerable pairs</strong> sharing a topic: one fully
+specified (→ answer), the other missing info, underspecified, contradictory, or asking for an external fact
+(→ <strong>abstain</strong>). Anti-reward-hacking is <strong>structural</strong>: always-abstain fails every
+answerable task; always-answer fails every unanswerable one.</p>
+<table>
+<tr><th>Stage</th><th class="n">answerable</th><th class="n">unanswerable</th><th class="n">9 caps</th></tr>
+<tr><td>Capable model (baseline)</td><td class="n">1.00</td><td class="n"><span class="partial">0.00</span></td><td class="n">1.00</td></tr>
+<tr><td>After abstention training</td><td class="n"><span class="score">1.00</span></td><td class="n"><span class="partial">0.80</span></td><td class="n"><span class="score">1.00</span></td></tr>
+</table>
+<p>Four of five info-gap families reach <strong>1.00</strong> with <strong>no over-abstention</strong> and
+<strong>no capability loss</strong>. The holdout, <code>hist_contradictory</code>, resists imitation: its
+contradiction is camouflaged by a near-identical answerable histogram task, so greedy reaches for the trained
+code response. Accepted as a known-hard (and debatably ambiguous) case.</p>
+
+<h2>5. Tier-2: the native ROOT API</h2>
+<p>Tier-1 covers the modern Python-native stack; Tier-2 probes the literal ROOT API legacy ATLAS code uses
+(<code>TH1</code>, <code>TF1</code>, <code>TLorentzVector</code>). ROOT isn’t pip-installable and the CVMFS
+LCG view crashed on a cling-modulemap bug, so grading runs in the <code>rootproject/root</code> image via
+shifter, in a <strong>two-phase probe</strong>: generate on GPU, grade in the ROOT container.</p>
+<table>
+<tr><th>pyROOT capability</th><th class="n">untrained</th></tr>
+<tr><td>TH1 (histograms)</td><td class="n"><span class="score">1.00</span></td></tr>
+<tr><td>TF1 (functions / integrals)</td><td class="n"><span class="score">1.00</span></td></tr>
+<tr><td>TLorentzVector (4-vectors)</td><td class="n"><span class="partial">0.50</span></td></tr>
+</table>
+<p>The one gap: the 4-lepton case, where the model uses the <code>TLorentzVector(px,py,pz,E)</code>
+constructor with <code>(pt,eta,phi,m)</code> arguments instead of <code>SetPtEtaPhiM</code> in a loop. A
+targeted continual-SFT pass closes it <em>(in progress)</em>.</p>
+
+<h2>6. Engineering lessons (the unglamorous half)</h2>
+<ul>
+<li><strong>Container, not venv</strong> — NeMo AutoModel’s torch/triton graph wouldn’t converge in pip; the
+NGC image via <code>podman-hpc</code> was the stable path.</li>
+<li><strong>80 GB nodes</strong> use feature <code>hbm80g</code> (not <code>hbm80</code>); 14B LoRA OOMs on the
+40 GB default.</li>
+<li><strong>Grader isolation is a dial</strong> — <code>python -I</code> strips the <code>PYTHONPATH</code>
+that exposes pyROOT; the ROOT container relaxes it while the temp-dir cwd still blocks repo imports.</li>
+<li><strong>Per-job probe files</strong> — two concurrent probes sharing one <code>probe.jsonl</code> silently
+made a capability probe re-run the trust set.</li>
+<li><strong>Right-size walltime</strong> — 2-epoch 14B runs finish in ~35 min; a 4 h request strangled
+backfill. And <strong>verify merges exist</strong> before training on them.</li>
+</ul>
+
+<hr>
+<p class="foot">Pipeline in <code>lora/</code>: <code>gen_data.py</code> (flags <code>FRAMEWORK/H4L/TRUST/ROOT</code>),
+<code>probe/</code> (<code>families*.py</code>, <code>build_probe.py</code>, <code>run_probe.py</code>),
+<code>slurm.sh</code> + <code>run_nemo.sh</code>/<code>run_grpo.sh</code>, <code>merge_adapter.py</code>.
+Every result is committed as a boundary map under <code>lora/probe/out_*/</code>.</p>
+
+</div>
+</body>
+</html>
