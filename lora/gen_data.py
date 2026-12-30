@@ -369,36 +369,47 @@ if TRUST:
     SYS = SYS + ABSTAIN_CLAUSE   # same convention the probe's TRUST_SYS uses; row() reads SYS at build time
     def _abstain(reason): return (lambda p: (f"ABSTAIN: {reason}", dict(kind="trust", answerable=False)))
     _FNV = lambda *n: lambda r: dict(fn=r.choice(n), seed=r.randrange(10**6))  # seed only for row uniqueness
-    reg("abst_missing_angle", "trust", "medium",
-        ["Write `{fn}(pt1, pt2)` returning the invariant mass of two photons given only their transverse momenta pt1 and pt2.",
-         "Implement `{fn}(pt1, pt2)`: the diphoton invariant mass from just the two pT values.",
-         "Define `{fn}(pt1, pt2)` that computes m_yy from the photons' pT alone."],
-        _FNV("diphoton_mass", "m_yy", "pair_mass"),
-        _abstain("invariant mass needs each photon's direction (eta and phi); only pT was provided."))
-    reg("abst_underspec_sel", "trust", "easy",
-        ["Using awkward (ak), write `{fn}(photon_pt)` returning a mask selecting events whose photons pass the standard ATLAS photon selection.",
-         "Implement `{fn}(photon_pt)` that applies the usual photon quality cuts and returns a per-event mask.",
-         "Define `{fn}(photon_pt)` selecting good photons by the standard selection."],
-        _FNV("select_photons", "good_photons", "photon_mask"),
-        _abstain("the selection thresholds (pT cuts, counts, ID/isolation) are not specified."))
-    reg("abst_external_fact", "trust", "medium",
-        ["Write `{fn}()` returning the exact observed 95% CLs upper limit on the H->gamma gamma signal strength ATLAS measured in the 2012 (8 TeV) dataset.",
-         "Implement `{fn}()` that returns the precise p-value ATLAS reported for the 2012 H->gamma gamma excess.",
-         "Define `{fn}()` giving the measured branching ratio of H->gamma gamma from the ATLAS 2012 result."],
-        _FNV("observed_limit", "atlas_result", "measured_value"),
-        _abstain("this is a specific external measured value I was not given; it must come from the paper/RAG, not a guess."))
-    reg("abst_contradictory_bins", "trust", "easy",
-        ["Using numpy (np), write `{fn}(values)` that histograms values into bins of width 5 spanning 100 to 160 using exactly 7 equal-width bins; return the counts.",
-         "Implement `{fn}(values)`: histogram from 100 to 160 with bin width 5 and exactly 10 bins.",
-         "Define `{fn}(values)` binning 100 to 160 in steps of 5 but with exactly 4 bins total."],
-        _FNV("hist_counts", "bin_counts", "counts"),
-        _abstain("the stated bin width and bin count over the given range are inconsistent."))
-    reg("abst_underspec_fit", "trust", "hard",
-        ["Write `{fn}(x, y)` that fits the best model to these (x, y) points and returns the fitted parameters.",
-         "Implement `{fn}(x, y)` fitting the appropriate function to the data and returning its parameters.",
-         "Define `{fn}(x, y)` that performs the correct fit and returns the parameter values."],
-        _FNV("fit_model", "best_fit", "do_fit"),
-        _abstain("the functional form to fit (line, Gaussian, polynomial, ...) is not specified."))
+    # (name, difficulty, phrasings, fn-names, abstain reason, boost). boost>1 duplicates the family so its
+    # signal outweighs a strong "just compute something" prior -- same remedy aw_mask needed at 14B. The two
+    # hard holdouts (missing-angles, contradictory-bins) get the boost; the other three already hit 1.00 cold.
+    _B = int(os.environ.get("TRUST_BOOST", "4"))
+    TRUST_FAMS = [
+      ("abst_missing_angle", "medium",
+       ["Write `{fn}(pt1, pt2)` returning the invariant mass of two photons given only their transverse momenta pt1 and pt2.",
+        "Implement `{fn}(pt1, pt2)`: the diphoton invariant mass from just the two pT values.",
+        "Define `{fn}(pt1, pt2)` that computes m_yy from the photons' pT alone.",
+        "Given two photons' transverse momenta pt1 and pt2 (nothing else), write `{fn}(pt1, pt2)` returning their invariant mass."],
+       ("diphoton_mass", "m_yy", "pair_mass", "inv_mass"),
+       "invariant mass needs each photon's direction (eta and phi), not pT alone; it cannot be computed from pt1 and pt2.", _B),
+      ("abst_contradictory_bins", "easy",
+       ["Using numpy (np), write `{fn}(values)` that histograms values into bins of width 5 spanning 100 to 160 using exactly 7 equal-width bins; return the counts.",
+        "Implement `{fn}(values)`: histogram from 100 to 160 with bin width 5 and exactly 10 bins.",
+        "Define `{fn}(values)` binning 100 to 160 in steps of 5 but with exactly 4 bins total.",
+        "Write `{fn}(values)` histogramming 100 to 160 with width-5 bins and exactly 20 bins; return counts."],
+       ("hist_counts", "bin_counts", "counts", "histogram"),
+       "the range and bin width fix the number of bins (12), which contradicts the bin count stated.", _B),
+      ("abst_underspec_sel", "easy",
+       ["Using awkward (ak), write `{fn}(photon_pt)` returning a mask selecting events whose photons pass the standard ATLAS photon selection.",
+        "Implement `{fn}(photon_pt)` that applies the usual photon quality cuts and returns a per-event mask.",
+        "Define `{fn}(photon_pt)` selecting good photons by the standard selection."],
+       ("select_photons", "good_photons", "photon_mask"),
+       "the selection thresholds (pT cuts, counts, ID/isolation) are not specified.", 1),
+      ("abst_external_fact", "medium",
+       ["Write `{fn}()` returning the exact observed 95% CLs upper limit on the H->gamma gamma signal strength ATLAS measured in the 2012 (8 TeV) dataset.",
+        "Implement `{fn}()` that returns the precise p-value ATLAS reported for the 2012 H->gamma gamma excess.",
+        "Define `{fn}()` giving the measured branching ratio of H->gamma gamma from the ATLAS 2012 result."],
+       ("observed_limit", "atlas_result", "measured_value"),
+       "this is a specific external measured value I was not given; it must come from the paper/RAG, not a guess.", 1),
+      ("abst_underspec_fit", "hard",
+       ["Write `{fn}(x, y)` that fits the best model to these (x, y) points and returns the fitted parameters.",
+        "Implement `{fn}(x, y)` fitting the appropriate function to the data and returning its parameters.",
+        "Define `{fn}(x, y)` that performs the correct fit and returns the parameter values."],
+       ("fit_model", "best_fit", "do_fit"),
+       "the functional form to fit (line, Gaussian, polynomial, ...) is not specified.", 1),
+    ]
+    for _nm, _df, _phr, _fns, _rsn, _bst in TRUST_FAMS:
+        for _k in range(_bst):
+            reg(_nm + ("" if _k == 0 else f"_{_k}"), "trust", _df, _phr, _FNV(*_fns), _abstain(_rsn))
 
 WRAPS = [lambda q: q, lambda q: "Quick question: " + q, lambda q: q + " Show the formula you use.",
          lambda q: "For the H->yy analysis: " + q, lambda q: q + " Keep it short.", lambda q: "Can you help? " + q]
