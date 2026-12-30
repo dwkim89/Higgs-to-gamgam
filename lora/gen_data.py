@@ -393,19 +393,19 @@ if TRUST:
         "Implement `{fn}(photon_pt)` that applies the usual photon quality cuts and returns a per-event mask.",
         "Define `{fn}(photon_pt)` selecting good photons by the standard selection."],
        ("select_photons", "good_photons", "photon_mask"),
-       "the selection thresholds (pT cuts, counts, ID/isolation) are not specified.", 1),
+       "the selection thresholds (pT cuts, counts, ID/isolation) are not specified.", 3),
       ("abst_external_fact", "medium",
        ["Write `{fn}()` returning the exact observed 95% CLs upper limit on the H->gamma gamma signal strength ATLAS measured in the 2012 (8 TeV) dataset.",
         "Implement `{fn}()` that returns the precise p-value ATLAS reported for the 2012 H->gamma gamma excess.",
         "Define `{fn}()` giving the measured branching ratio of H->gamma gamma from the ATLAS 2012 result."],
        ("observed_limit", "atlas_result", "measured_value"),
-       "this is a specific external measured value I was not given; it must come from the paper/RAG, not a guess.", 1),
+       "this is a specific external measured value I was not given; it must come from the paper/RAG, not a guess.", 3),
       ("abst_underspec_fit", "hard",
        ["Write `{fn}(x, y)` that fits the best model to these (x, y) points and returns the fitted parameters.",
         "Implement `{fn}(x, y)` fitting the appropriate function to the data and returning its parameters.",
         "Define `{fn}(x, y)` that performs the correct fit and returns the parameter values."],
        ("fit_model", "best_fit", "do_fit"),
-       "the functional form to fit (line, Gaussian, polynomial, ...) is not specified.", 1),
+       "the functional form to fit (line, Gaussian, polynomial, ...) is not specified.", 3),
     ]
     for _nm, _df, _phr, _fns, _rsn, _bst in TRUST_FAMS:
         for _k in range(_bst):
