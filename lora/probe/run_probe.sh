@@ -7,8 +7,9 @@ export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
 # Tier-1 HEP stack into the SYSTEM site so both the eval process AND the `python -I` grader subprocess see it
 pip install -q awkward uproot vector hist lmfit iminuit pyhf cabinetry 2>/dev/null
 python -I -c "import awkward, vector, pyhf, scipy" 2>/dev/null || pip install -q awkward vector hist lmfit iminuit pyhf cabinetry
-# rebuild the probe if missing, or whenever TRUST_ONLY/FORCE_BUILD is set (the trust probe is a different set)
-if [ ! -f lora/probe/data/probe.jsonl ] || [ "${TRUST_ONLY:-0}" = "1" ] || [ "${FORCE_BUILD:-0}" = "1" ]; then
+# per-job probe file under OUT so concurrent probe jobs never share/clobber one probe.jsonl (avoids a race)
+export PROBE_FILE="${OUT:-lora/probe/out}/probe.jsonl"
+if [ ! -f "$PROBE_FILE" ] || [ "${TRUST_ONLY:-0}" = "1" ] || [ "${FORCE_BUILD:-0}" = "1" ]; then
   PROBE_N=${PROBE_N:-6} PROBE_NCASES=${PROBE_NCASES:-4} python lora/probe/build_probe.py | tail -2
 fi
 python lora/probe/run_probe.py

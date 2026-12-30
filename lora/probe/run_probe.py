@@ -12,7 +12,7 @@ from peft import PeftModel
 MODEL = os.environ["MODEL"]; ADAPTER = os.environ.get("ADAPTER", "")
 TAG_BASE = os.environ.get("TAG_BASE", "base"); TAG_TUNED = os.environ.get("TAG_TUNED", "tuned")
 OUT = pathlib.Path(os.environ.get("OUT", "lora/probe/out")); OUT.mkdir(parents=True, exist_ok=True)
-rows = [json.loads(l) for l in open("lora/probe/data/probe.jsonl")]
+rows = [json.loads(l) for l in open(os.environ.get("PROBE_FILE", "lora/probe/data/probe.jsonl"))]
 
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 tok = AutoTokenizer.from_pretrained(MODEL, padding_side="left")

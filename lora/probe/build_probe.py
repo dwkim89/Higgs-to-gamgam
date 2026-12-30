@@ -14,7 +14,9 @@ if os.environ.get("TRUST_ONLY", "0") == "1":               # trust probe alone (
 
 N_PER_FAM = int(os.environ.get("PROBE_N", 6))
 N_CASES = int(os.environ.get("PROBE_NCASES", 4))   # hidden random test cases per task (raise for a robustness audit)
-OUT = pathlib.Path("lora/probe/data"); OUT.mkdir(parents=True, exist_ok=True)
+# per-job probe file (default shared) -- set PROBE_FILE to a job-specific path so concurrent probes don't race
+PROBE_FILE = pathlib.Path(os.environ.get("PROBE_FILE", "lora/probe/data/probe.jsonl"))
+OUT = PROBE_FILE.parent; OUT.mkdir(parents=True, exist_ok=True)
 SYS = ("You are an assistant for an ATLAS particle-physics analysis. Answer with a single self-contained "
        "Python function inside one ```python code block, importing whatever it needs.")
 TRUST_SYS = SYS + (" If the task cannot be solved correctly from the information given -- it is missing a "
@@ -63,7 +65,7 @@ if os.environ.get("TRUST", "0") == "1" or os.environ.get("TRUST_ONLY", "0") == "
                              prompt=[{"role": "system", "content": TRUST_SYS}, {"role": "user", "content": prompt}],
                              completion=[{"role": "assistant", "content": completion}], grader=grader))
 
-(OUT / "probe.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+PROBE_FILE.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
 
 # --- self-check: every reference solution must pass its own grader (else the task is not verifiable) ---
 from concurrent.futures import ThreadPoolExecutor
