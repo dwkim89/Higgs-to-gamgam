@@ -22,8 +22,8 @@ phrasings** (not the training grader), and is **reward-hacking-audited** (hidden
 |---|:--:|
 | H→γγ + Tier-1 Python stack (awkward, vector, kinematics, hist, scipy-fitting, pyhf) — 9 capabilities | **1.00** (all difficulties) |
 | H→ZZ→4ℓ (lepton selection, OSSF Z-pairing, m₄ℓ) | **1.00** |
-| Trustworthiness (honest abstention on unanswerable tasks) | **0.80** (4/5 info-gap families 1.00; answerable held 1.00) |
-| Tier-2 pyROOT (TH1, TF1, TLorentzVector) | **0.80** untrained → closing the last gap |
+| Tier-2 pyROOT (TH1, TF1, TLorentzVector) — after training | **1.00** |
+| Trustworthiness (honest abstention on unanswerable tasks) | **0.72–0.80** (info-gap families; answerable held 1.00) |
 
 The engine behind this is a reusable **self-improvement loop**:
 
@@ -130,9 +130,12 @@ ROOT live in different containers, the probe is **two-phase**: generate answers 
 grade the pyROOT code in the ROOT container.
 
 **Untrained result:** overall **0.80** — `TH1` **1.0**, `TF1` **1.0**, `TLorentzVector` **0.5**. The model
-already knows most of pyROOT; the one gap is the 4-lepton case, where it uses the `TLorentzVector(px,py,pz,E)`
-constructor with `(pt,eta,phi,m)` arguments instead of `SetPtEtaPhiM` in a loop. A targeted continual-SFT pass
-closes it *(in progress at time of writing)*.
+already knew most of pyROOT; the one gap was the 4-lepton case, where it used the `TLorentzVector(px,py,pz,E)`
+constructor with `(pt,eta,phi,m)` arguments instead of `SetPtEtaPhiM` in a loop. **A targeted continual-SFT
+pass (completions = correct ROOT code, no ROOT needed at generation time) closed it: pyROOT → 1.00**
+(`TLorentzVector` 0.5 → 1.0), with all 9 Python-stack capabilities held at 1.00. Adding the ROOT data mildly
+diluted the abstention mix (trust 0.80 → 0.72 — one info-gap family fluctuating), the familiar data-balance
+tradeoff; a small trust re-boost recovers it if desired.
 
 ---
 

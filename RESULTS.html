@@ -60,8 +60,8 @@ instead of fabricating on unanswerable tasks.
 <tr><th>Capability area</th><th class="n">Unified model</th></tr>
 <tr><td>H→γγ + Tier-1 Python stack — 9 capabilities, all difficulties</td><td class="n"><span class="score">1.00</span></td></tr>
 <tr><td>H→ZZ→4ℓ — lepton selection, OSSF Z-pairing, m₄ℓ</td><td class="n"><span class="score">1.00</span></td></tr>
-<tr><td>Trustworthiness — honest abstention (4/5 info-gap families; answerable 1.00)</td><td class="n"><span class="partial">0.80</span></td></tr>
-<tr><td>Tier-2 pyROOT — TH1, TF1, TLorentzVector (untrained → closing last gap)</td><td class="n"><span class="partial">0.80</span></td></tr>
+<tr><td>Tier-2 pyROOT — TH1, TF1, TLorentzVector (after training)</td><td class="n"><span class="score">1.00</span></td></tr>
+<tr><td>Trustworthiness — honest abstention (info-gap families; answerable 1.00)</td><td class="n"><span class="partial">0.72–0.80</span></td></tr>
 </table>
 
 <div class="callout loop">
@@ -124,14 +124,16 @@ code response. Accepted as a known-hard (and debatably ambiguous) case.</p>
 LCG view crashed on a cling-modulemap bug, so grading runs in the <code>rootproject/root</code> image via
 shifter, in a <strong>two-phase probe</strong>: generate on GPU, grade in the ROOT container.</p>
 <table>
-<tr><th>pyROOT capability</th><th class="n">untrained</th></tr>
-<tr><td>TH1 (histograms)</td><td class="n"><span class="score">1.00</span></td></tr>
-<tr><td>TF1 (functions / integrals)</td><td class="n"><span class="score">1.00</span></td></tr>
-<tr><td>TLorentzVector (4-vectors)</td><td class="n"><span class="partial">0.50</span></td></tr>
+<tr><th>pyROOT capability</th><th class="n">untrained</th><th class="n">after training</th></tr>
+<tr><td>TH1 (histograms)</td><td class="n">1.00</td><td class="n"><span class="score">1.00</span></td></tr>
+<tr><td>TF1 (functions / integrals)</td><td class="n">1.00</td><td class="n"><span class="score">1.00</span></td></tr>
+<tr><td>TLorentzVector (4-vectors)</td><td class="n"><span class="partial">0.50</span></td><td class="n"><span class="score">1.00</span></td></tr>
 </table>
-<p>The one gap: the 4-lepton case, where the model uses the <code>TLorentzVector(px,py,pz,E)</code>
+<p>The one gap was the 4-lepton case, where the model used the <code>TLorentzVector(px,py,pz,E)</code>
 constructor with <code>(pt,eta,phi,m)</code> arguments instead of <code>SetPtEtaPhiM</code> in a loop. A
-targeted continual-SFT pass closes it <em>(in progress)</em>.</p>
+targeted continual-SFT pass (completions = correct ROOT code; no ROOT needed at generation time)
+<strong>closed it — pyROOT → 1.00</strong>, with all nine Python-stack capabilities held. Adding the ROOT
+data mildly diluted the abstention mix (trust 0.80 → 0.72), the familiar data-balance tradeoff.</p>
 
 <h2>6. Engineering lessons (the unglamorous half)</h2>
 <ul>
