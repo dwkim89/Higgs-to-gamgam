@@ -1,0 +1,36 @@
+{
+ "v23": {
+  "overall": 0.0,
+  "by_capability": {
+   "lep_count": 0.0,
+   "lep_gen": 0.0,
+   "lep_selection": 0.0,
+   "lep_pairing": 0.0,
+   "jets": 0.0,
+   "lep_kin": 0.0,
+   "met": 0.0,
+   "lep_mass": 0.0
+  },
+  "by_seen": {
+   "True": NaN,
+   "False": 0.0
+  }
+ },
+ "v31": {
+  "overall": 0.7857142857142857,
+  "by_capability": {
+   "lep_count": 1.0,
+   "lep_gen": 0.25,
+   "lep_selection": 1.0,
+   "lep_pairing": 1.0,
+   "jets": 1.0,
+   "lep_kin": 1.0,
+   "met": 1.0,
+   "lep_mass": 1.0
+  },
+  "by_seen": {
+   "True": NaN,
+   "False": 0.7857142857142857
+  }
+ }
+}
