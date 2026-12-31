@@ -448,6 +448,23 @@ if os.environ.get("REALDATA", "0") == "1":
             reg("rdio_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), "realdata", _f['difficulty'],
                 _phr, (lambda fw: lambda r: dict(fn=r.choice(fw['fns']), seed=r.randrange(10**6)))(_f), _mk(_f))
 
+# ---------------- broadened lepton/jet/MET observables (SFT, skip grader; real grading in the lepton probe).
+# Teaches the objects H->yy never had, to lift generalization to new analyses (W/Z/top/WW/WZ/ZZ). ----------------
+if os.environ.get("LEPTON", "0") == "1":
+    sys.path.insert(0, str(pathlib.Path(__file__).parent / "probe"))
+    from families_lepton import LEPTON as _LF
+    _lboost = {"ossf_z": 2, "lep_selection": 2, "mt_w": 2}   # the harder combinatoric/selection ones
+    for _f in _LF:
+        if _f.get("held_out"):
+            continue
+        _sig = " Signature: `" + _f['sig'] + "`."
+        _phr = [_f['desc'] + _sig, "Implement this function. " + _f['desc'] + _sig,
+                "Python task (real ATLAS Open Data lepton ntuple) — " + _f['desc'] + _sig]
+        _mk = lambda fw: (lambda p: (f"```python\n{fw['src'](p)}\n```", dict(kind="skip")))
+        for _k in range(_lboost.get(_f['name'], 1)):
+            reg("lep_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), "lepton", _f['difficulty'],
+                _phr, (lambda fw: lambda r: dict(fn=r.choice(fw['fns']), seed=r.randrange(10**6)))(_f), _mk(_f))
+
 WRAPS = [lambda q: q, lambda q: "Quick question: " + q, lambda q: q + " Show the formula you use.",
          lambda q: "For the H->yy analysis: " + q, lambda q: q + " Keep it short.", lambda q: "Can you help? " + q]
 
