@@ -55,17 +55,14 @@ def run_task(r):
         out = gen(msgs); last = out
         msgs.append({"role": "assistant", "content": out})
         fb, errored = dev_run(code_block(out), fn, dev_arg)
+        if not errored:
+            break                        # runs cleanly -> accept (don't second-guess working code -> no regressions)
         if it == MAX_ITERS - 1:
             break
-        if errored:
-            msg = ("I ran your function on a real data file and it FAILED:\n\n" + fb +
-                   "\n\nDebug the cause and reply with the corrected, complete function in one ```python block.")
-        else:
-            msg = ("I ran your function on a real data file; it returned: " + fb +
-                   ".\nCheck carefully that this is exactly the quantity the task asked for — re-read the task: \""
-                   + task + "\". If the value is the wrong quantity (e.g. you computed something else), reply with a "
-                   "corrected complete function in one ```python block; if it is correct, reply with the same function.")
-        msgs.append({"role": "user", "content": msg})
+        msgs.append({"role": "user", "content":
+            "I ran your function on a real data file and it FAILED with:\n\n" + fb +
+            "\n\nFix the bug. Reply with ONLY the corrected, complete function in a single ```python code block "
+            "— no explanation before or after."})
     return last, grade(last, g), it + 1
 
 res = []
