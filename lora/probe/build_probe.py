@@ -13,6 +13,8 @@ if os.environ.get("TRUST_ONLY", "0") == "1":               # trust probe alone (
     FAMS = []
 if os.environ.get("ROOT_ONLY", "0") == "1":                # Tier-2 pyROOT probe alone (needs ROOT at build time)
     from families_root import ROOT_FAMS; FAMS = ROOT_FAMS
+if os.environ.get("REALDATA_ONLY", "0") == "1":            # real-data integration probe (runs on real ROOT files)
+    from families_realdata import REALDATA; FAMS = REALDATA
 
 N_PER_FAM = int(os.environ.get("PROBE_N", 6))
 N_CASES = int(os.environ.get("PROBE_NCASES", 4))   # hidden random test cases per task (raise for a robustness audit)
@@ -35,7 +37,9 @@ for f in FAMS:
         if 'const' in f: p.update(f['const'](r))
         src = f['src'](p)
         ns = {}; exec(src + "\n" + HARN, ns)                     # reference + norm/same
-        cases = [[a, repr(ns['norm'](eval(f"{fn}(*{a})", ns)))] for a in (f['args'](r) for _ in range(N_CASES))]
+        # real-data families carry fixed arg-tuples (the real file paths); others draw N_CASES random args
+        arglist = f['fixed_args'] if 'fixed_args' in f else [f['args'](r) for _ in range(N_CASES)]
+        cases = [[a, repr(ns['norm'](eval(f"{fn}(*{a})", ns)))] for a in arglist]
         grader = dict(kind="code", name=fn, cases=cases)
         if f.get('rtol'): grader['rtol'] = f['rtol']
         prompt = f['desc'].format(**p) + f" Write it. Signature: `{f['sig'].format(fn=fn)}`."
