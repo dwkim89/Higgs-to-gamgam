@@ -1,0 +1,28 @@
+{
+ "v23": {
+  "overall": 0.0,
+  "by_capability": {
+   "rd_spectrum": 0.0,
+   "rd_selection": 0.0,
+   "rd_mass": 0.0,
+   "rd_io": 0.0
+  },
+  "by_seen": {
+   "True": NaN,
+   "False": 0.0
+  }
+ },
+ "v29": {
+  "overall": 0.0,
+  "by_capability": {
+   "rd_spectrum": 0.0,
+   "rd_selection": 0.0,
+   "rd_mass": 0.0,
+   "rd_io": 0.0
+  },
+  "by_seen": {
+   "True": NaN,
+   "False": 0.0
+  }
+ }
+}
