@@ -12,4 +12,4 @@ export PROBE_FILE="${OUT:-lora/probe/out}/probe.jsonl"
 if [ ! -f "$PROBE_FILE" ] || [ "${TRUST_ONLY:-0}" = "1" ] || [ "${FORCE_BUILD:-0}" = "1" ]; then
   PROBE_N=${PROBE_N:-6} PROBE_NCASES=${PROBE_NCASES:-4} python lora/probe/build_probe.py | tail -2
 fi
-python lora/probe/run_probe.py
+if [ "${AGENTIC:-0}" = "1" ]; then python lora/probe/run_agentic.py; else python lora/probe/run_probe.py; fi
