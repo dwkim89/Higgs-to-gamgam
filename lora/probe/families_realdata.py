@@ -69,4 +69,40 @@ fam(name="rd_histogram", capability="rd_spectrum", difficulty="hard", fns=["myy_
     src=lambda p: (f"def {p['fn']}(path):\n" + _SEL +
                    "    import numpy as np\n    h, _ = np.histogram(msel, bins=np.arange(105, 160.1, 1.0))\n    return [int(c) for c in h]\n"))
 
+# ---- HELD-OUT generalization tasks: never trained (gen_data skips held_out=True). Same selection, but NEW
+# questions the model never saw -- a new observable, a new mass window, a fit endpoint. The score on these is
+# the honest measure of whether the model generalizes its learned I/O + operations to a fresh analysis ask. ----
+def genfam(**k): k["held_out"] = True; fam(**k)
+
+genfam(name="rd_lead_pt_mean", capability="rd_gen", difficulty="medium", rtol=1e-3, fns=["mean_lead_pt", "avg_leading_photon_pt", "lead_pt_mean"],
+    sig="{fn}(path)",
+    desc="Using uproot, awkward and vector, `{fn}(path)` applies " + _SELSPEC + " Then it returns the mean transverse momentum (photon_pt) of the LEADING photon over the selected events, as a float.",
+    src=lambda p: f"def {p['fn']}(path):\n" + _SEL.replace("    msel = ak.to_numpy(m[ok])\n",
+        "    return float(ak.mean(p['photon_pt'][ok][:, 0]))\n"))
+
+genfam(name="rd_lead_eta_mean", capability="rd_gen", difficulty="medium", rtol=1e-3, fns=["mean_abs_lead_eta", "avg_leading_abs_eta", "lead_abs_eta_mean"],
+    sig="{fn}(path)",
+    desc="Using uproot, awkward and vector, `{fn}(path)` applies " + _SELSPEC + " Then it returns the mean of the absolute pseudorapidity |photon_eta| of the LEADING photon over the selected events, as a float.",
+    src=lambda p: f"def {p['fn']}(path):\n" + _SEL.replace("    msel = ak.to_numpy(m[ok])\n",
+        "    return float(ak.mean(abs(p['photon_eta'][ok][:, 0])))\n"))
+
+genfam(name="rd_sideband", capability="rd_gen", difficulty="medium", fns=["n_low_sideband", "count_sideband", "n_below_120"],
+    sig="{fn}(path)",
+    desc="Using uproot, awkward and vector, `{fn}(path)` applies " + _SELSPEC + " Then it returns the number of selected events (int) in the low sideband 105 <= m_yy < 120 GeV.",
+    src=lambda p: f"def {p['fn']}(path):\n" + _SEL + "    return int(((msel >= 105) & (msel < 120)).sum())\n")
+
+# fit endpoint -- only meaningful on the signal MC (clean peak); fixed_args overridden to the VBF file alone.
+_f = dict(name="rd_fit_peak", capability="rd_gen", difficulty="hard", rtol=1e-2, held_out=True,
+    fns=["fit_peak", "gaussian_peak", "fit_mass_peak"], seen=False, sig="{fn}(path)",
+    desc="Using uproot, awkward, vector and a fitter (scipy/lmfit/iminuit), `{fn}(path)` applies " + _SELSPEC +
+         " Then it histograms the selected m_yy (bins np.arange(105, 160.1, 1.0)) and fits a Gaussian A*exp(-(x-mu)^2/(2 sigma^2)) to the bin counts vs bin centres, returning the fitted peak position mu (in GeV) as a float.",
+    src=lambda p: (f"def {p['fn']}(path):\n" + _SEL +
+        "    import numpy as np\n    from scipy.optimize import curve_fit\n"
+        "    h, e = np.histogram(msel, bins=np.arange(105, 160.1, 1.0)); x = 0.5*(e[1:]+e[:-1])\n"
+        "    g = lambda x, A, mu, s: A*np.exp(-(x-mu)**2/(2*s**2))\n"
+        "    popt, _ = curve_fit(g, x, h, p0=[h.max(), 125.0, 2.0], maxfev=20000)\n"
+        "    return float(popt[1])\n"))
+_f["fixed_args"] = [f"('{_DIR}/346214_VBF.root',)"]   # signal MC only (data periodD has no peak to fit)
+REALDATA.append(_f)
+
 def names(): return [f["name"] for f in REALDATA]

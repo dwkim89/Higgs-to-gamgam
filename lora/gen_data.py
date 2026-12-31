@@ -438,6 +438,8 @@ if os.environ.get("REALDATA", "0") == "1":
     from families_realdata import REALDATA as _RD
     _rdboost = {"rd_selection": int(os.environ.get("RD_BOOST", "3")), "rd_histogram": 2, "rd_myy_mean": 2, "rd_peak": 2}
     for _f in _RD:
+        if _f.get("held_out"):   # generalization probe tasks: never trained (leakage control)
+            continue
         _sig = " Signature: `" + _f['sig'] + "`."
         _phr = [_f['desc'] + _sig, "Implement this function. " + _f['desc'] + _sig,
                 "Python task (real ATLAS Open Data ROOT file) — " + _f['desc'] + _sig]
