@@ -17,6 +17,8 @@ if os.environ.get("REALDATA_ONLY", "0") == "1":            # real-data integrati
     from families_realdata import REALDATA; FAMS = REALDATA
 if os.environ.get("LEPTON_ONLY", "0") == "1":             # broadened lepton/jet/MET real-data probe
     from families_lepton import LEPTON; FAMS = LEPTON
+if os.environ.get("ANALYSES_ONLY", "0") == "1":           # full analysis-suite probe (tau, large-R, WZ, ZZ, SUSY...)
+    from families_analyses import ANALYSES; FAMS = ANALYSES
 
 N_PER_FAM = int(os.environ.get("PROBE_N", 6))
 N_CASES = int(os.environ.get("PROBE_NCASES", 4))   # hidden random test cases per task (raise for a robustness audit)
