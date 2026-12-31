@@ -33,34 +33,39 @@ def gen(msgs):
     return tok.decode(y[0][x["input_ids"].shape[1]:], skip_special_tokens=True)
 
 def dev_run(src, fn, arg):
-    """Execute the model's function on one real-file arg; report the error or the returned value (not graded)."""
+    """Execute the model's function on one real-file arg; return (feedback_text, errored?)."""
     if not src.strip():
-        return "your reply had no ```python code block.", False
+        return "your reply contained no ```python code block", True
     body = src + f"\n_r = {fn}(*{arg})\nprint('RETVAL', repr(_r))\n"
     r = _py(body, timeout=90)
-    if r is None: return "it timed out (over 90s) -- likely reading the whole file inefficiently.", False
+    if r is None: return "it timed out (over 90s) -- likely reading the whole file inefficiently", True
     if r.returncode != 0:
         tail = [l for l in r.stderr.strip().splitlines() if l.strip()][-4:]
-        return "it raised an error:\n" + "\n".join(tail), False
+        return "\n".join(tail), True
     rv = [l for l in r.stdout.splitlines() if l.startswith("RETVAL")]
-    return ("it ran and returned: " + rv[-1][7:]) if rv else "it ran but printed no value.", True
+    return (rv[-1][7:] if rv else "(no value printed)"), False
 
 def run_task(r):
     g = r["grader"]; fn = g.get("name", "")
     dev_arg = g["cases"][0][0]           # run on the first real file (dev); grading uses all hidden cases
+    task = r["prompt"][-1]["content"]
     msgs = [dict(x) for x in r["prompt"]]
     last = ""
     for it in range(MAX_ITERS):
         out = gen(msgs); last = out
         msgs.append({"role": "assistant", "content": out})
-        fb, ran = dev_run(code_block(out), fn, dev_arg)
+        fb, errored = dev_run(code_block(out), fn, dev_arg)
         if it == MAX_ITERS - 1:
             break
-        msgs.append({"role": "user", "content":
-            "I ran your function on one real data file; " + fb +
-            "\n\nIf it errored, or if the returned value looks wrong or implausible for what was asked, "
-            "reply with a corrected, complete function in one ```python code block. If it is correct, reply "
-            "with the same function unchanged."})
+        if errored:
+            msg = ("I ran your function on a real data file and it FAILED:\n\n" + fb +
+                   "\n\nDebug the cause and reply with the corrected, complete function in one ```python block.")
+        else:
+            msg = ("I ran your function on a real data file; it returned: " + fb +
+                   ".\nCheck carefully that this is exactly the quantity the task asked for — re-read the task: \""
+                   + task + "\". If the value is the wrong quantity (e.g. you computed something else), reply with a "
+                   "corrected complete function in one ```python block; if it is correct, reply with the same function.")
+        msgs.append({"role": "user", "content": msg})
     return last, grade(last, g), it + 1
 
 res = []
