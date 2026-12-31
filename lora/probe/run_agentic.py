@@ -49,21 +49,22 @@ def dev_run(src, fn, arg):
 def run_task(r):
     g = r["grader"]; fn = g.get("name", "")
     dev_arg = g["cases"][0][0]           # run on the first real file (dev); grading uses all hidden cases
-    task = r["prompt"][-1]["content"]
-    msgs = [dict(x) for x in r["prompt"]]
+    base = [dict(x) for x in r["prompt"]]   # [system, task]
     last = ""
     for it in range(MAX_ITERS):
-        out = gen(msgs, sample=(it > 0)); last = out   # first try greedy (baseline); sample the repairs for diversity
-        msgs.append({"role": "assistant", "content": out})
+        # fresh context each repair: task + ONLY the latest attempt + its error (don't accumulate buggy copies,
+        # which reinforce the model into reproducing the bug). First try greedy; repairs sample for diversity.
+        msgs = base if it == 0 else base + [
+            {"role": "assistant", "content": last},
+            {"role": "user", "content":
+             "I ran your function on a real data file and it FAILED with:\n\n" + last_err +
+             "\n\nFix the bug. Reply with ONLY the corrected, complete function in a single ```python code block "
+             "— no explanation before or after."}]
+        out = gen(msgs, sample=(it > 0)); last = out
         fb, errored = dev_run(code_block(out), fn, dev_arg)
         if not errored:
             break                        # runs cleanly -> accept (don't second-guess working code -> no regressions)
-        if it == MAX_ITERS - 1:
-            break
-        msgs.append({"role": "user", "content":
-            "I ran your function on a real data file and it FAILED with:\n\n" + fb +
-            "\n\nFix the bug. Reply with ONLY the corrected, complete function in a single ```python code block "
-            "— no explanation before or after."})
+        last_err = fb
     return last, grade(last, g), it + 1
 
 res = []
