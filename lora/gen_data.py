@@ -430,6 +430,22 @@ if os.environ.get("ROOT", "0") == "1":
             reg("rt_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), "root", _f['difficulty'],
                 _phr, (lambda fw: lambda r: dict(fn=r.choice(fw['fns']), seed=r.randrange(10**6)))(_f), _mk(_f))
 
+# ---------------- real-data I/O (SFT only: teach the uproot->awkward loading boundary the synthetic probes
+# skip -- tree.arrays(library='ak'), real branch names, the full selection chain. completion = correct code,
+# grader 'skip' (graded for real by the real-data probe on actual ROOT files). ----------------
+if os.environ.get("REALDATA", "0") == "1":
+    sys.path.insert(0, str(pathlib.Path(__file__).parent / "probe"))
+    from families_realdata import REALDATA as _RD
+    _rdboost = {"rd_selection": int(os.environ.get("RD_BOOST", "3")), "rd_histogram": 2, "rd_myy_mean": 2, "rd_peak": 2}
+    for _f in _RD:
+        _sig = " Signature: `" + _f['sig'] + "`."
+        _phr = [_f['desc'] + _sig, "Implement this function. " + _f['desc'] + _sig,
+                "Python task (real ATLAS Open Data ROOT file) — " + _f['desc'] + _sig]
+        _mk = lambda fw: (lambda p: (f"```python\n{fw['src'](p)}\n```", dict(kind="skip")))
+        for _k in range(_rdboost.get(_f['name'], 1)):
+            reg("rdio_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), "realdata", _f['difficulty'],
+                _phr, (lambda fw: lambda r: dict(fn=r.choice(fw['fns']), seed=r.randrange(10**6)))(_f), _mk(_f))
+
 WRAPS = [lambda q: q, lambda q: "Quick question: " + q, lambda q: q + " Show the formula you use.",
          lambda q: "For the H->yy analysis: " + q, lambda q: q + " Keep it short.", lambda q: "Can you help? " + q]
 
