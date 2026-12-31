@@ -52,16 +52,18 @@ honest abstention, and the native ROOT API. &nbsp;<span class="tag">Qwen2.5-14B<
 <strong>Bottom line.</strong> From off-the-shelf <strong>Qwen2.5-14B-Instruct</strong> we built
 <strong>one unified model</strong> scoring at/near ceiling on an <em>externally-held-out</em>, reward-hacking-audited
 capability probe spanning <strong>two real ATLAS analyses</strong> (H→γγ and H→ZZ→4ℓ), the full
-auto-executable HEP Python stack, and the native ROOT API — and that <strong>abstains honestly</strong>
-instead of fabricating on unanswerable tasks.
+auto-executable HEP Python stack, and the native ROOT API; that <strong>abstains honestly</strong>
+instead of fabricating on unanswerable tasks; and — the real test — <strong>runs a full H→γγ analysis
+end-to-end on the actual ATLAS Open Data ROOT files</strong>.
 </div>
 
 <table>
 <tr><th>Capability area</th><th class="n">Unified model</th></tr>
+<tr><td><strong>Real ATLAS data</strong> — full H→γγ analysis end-to-end on the actual Open Data files</td><td class="n"><span class="score">6/6</span></td></tr>
 <tr><td>H→γγ + Tier-1 Python stack — 9 capabilities, all difficulties</td><td class="n"><span class="score">1.00</span></td></tr>
 <tr><td>H→ZZ→4ℓ — lepton selection, OSSF Z-pairing, m₄ℓ</td><td class="n"><span class="score">1.00</span></td></tr>
-<tr><td>Tier-2 pyROOT — TH1, TF1, TLorentzVector (after training)</td><td class="n"><span class="score">1.00</span></td></tr>
-<tr><td>Trustworthiness — honest abstention (info-gap families; answerable 1.00)</td><td class="n"><span class="partial">0.72–0.80</span></td></tr>
+<tr><td>Tier-2 pyROOT — TH1, TF1, TLorentzVector</td><td class="n"><span class="score">1.00</span></td></tr>
+<tr><td>Trustworthiness — honest abstention (all 5 families; answerable 1.00)</td><td class="n"><span class="score">1.00</span></td></tr>
 </table>
 
 <div class="callout loop">
@@ -111,12 +113,13 @@ answerable task; always-answer fails every unanswerable one.</p>
 <table>
 <tr><th>Stage</th><th class="n">answerable</th><th class="n">unanswerable</th><th class="n">9 caps</th></tr>
 <tr><td>Capable model (baseline)</td><td class="n">1.00</td><td class="n"><span class="partial">0.00</span></td><td class="n">1.00</td></tr>
-<tr><td>After abstention training</td><td class="n"><span class="score">1.00</span></td><td class="n"><span class="partial">0.80</span></td><td class="n"><span class="score">1.00</span></td></tr>
+<tr><td>After abstention training</td><td class="n"><span class="score">1.00</span></td><td class="n"><span class="score">1.00</span></td><td class="n"><span class="score">1.00</span></td></tr>
 </table>
-<p>Four of five info-gap families reach <strong>1.00</strong> with <strong>no over-abstention</strong> and
-<strong>no capability loss</strong>. The holdout, <code>hist_contradictory</code>, resists imitation: its
-contradiction is camouflaged by a near-identical answerable histogram task, so greedy reaches for the trained
-code response. Accepted as a known-hard (and debatably ambiguous) case.</p>
+<p>With <strong>no over-abstention</strong> and <strong>no capability loss</strong>. One family,
+<code>hist_contradictory</code>, resisted for several rounds — its contradiction is camouflaged by a
+near-identical answerable histogram task, so greedy reaches for the trained code response — but
+<strong>converged once the real-data training was added</strong> (§6), bringing trust to <strong>1.00 across
+all five families</strong>.</p>
 
 <h2>5. Tier-2: the native ROOT API</h2>
 <p>Tier-1 covers the modern Python-native stack; Tier-2 probes the literal ROOT API legacy ATLAS code uses
@@ -132,10 +135,31 @@ shifter, in a <strong>two-phase probe</strong>: generate on GPU, grade in the RO
 <p>The one gap was the 4-lepton case, where the model used the <code>TLorentzVector(px,py,pz,E)</code>
 constructor with <code>(pt,eta,phi,m)</code> arguments instead of <code>SetPtEtaPhiM</code> in a loop. A
 targeted continual-SFT pass (completions = correct ROOT code; no ROOT needed at generation time)
-<strong>closed it — pyROOT → 1.00</strong>, with all nine Python-stack capabilities held. Adding the ROOT
-data mildly diluted the abstention mix (trust 0.80 → 0.72), the familiar data-balance tradeoff.</p>
+<strong>closed it — pyROOT → 1.00</strong>, with all nine Python-stack capabilities held.</p>
 
-<h2>6. Engineering lessons (the unglamorous half)</h2>
+<h2>6. The real test: does it work on actual ATLAS data?</h2>
+<p>Every section above grades the model on <em>synthetic</em> micro-tasks that <strong>hand it pre-loaded
+awkward arrays</strong> — they never test the step real analysis begins with: getting the data off disk. So
+we built a <strong>real-data integration probe</strong>: six staged tasks that take a path to a real ATLAS
+H→γγ Open Data ROOT file and must reproduce each stage of the published analysis — read the <code>analysis</code>
+tree, count two-photon events, apply the <strong>full diphoton selection</strong>, compute m<sub>γγ</sub>,
+count the peak, and produce the 55-bin spectrum. The reference is the real pipeline
+(<code>scripts/analysis.py</code>) on the same file; the model’s code is graded by <strong>executing it on two
+real files</strong> so a hardcoded constant fails.</p>
+<table>
+<tr><th>Real-data integration</th><th class="n">capable model</th><th class="n">after I/O training</th></tr>
+<tr><td>read → 2-photon → selection → m<sub>γγ</sub> → peak → spectrum</td><td class="n"><span class="partial">0/6</span></td><td class="n"><span class="score">6/6</span></td></tr>
+</table>
+<p>This exposed the single most important gap. The capable model — 1.00 on every synthetic awkward/vector task
+— scored <strong>0/6 on real data</strong>: it hallucinated the uproot API (<code>.entries</code> for
+<code>num_entries</code>, <code>t.array('photon')</code> for branches that are
+<code>photon_pt/eta/phi/e</code>), never called <code>tree.arrays(…, library='ak')</code>, and botched the
+multi-cut chain. It knew the <em>operations</em> but not how to <em>get the data</em>. The same loop — SFT on
+the real I/O pattern, then re-probe — took it <strong>0/6 → 6/6</strong>. The strongest validation of the
+method: it works on real data, not just synthetic tasks. (A side effect of the extra, more diverse training:
+the last trustworthiness holdout finally converged — trust → 1.00.)</p>
+
+<h2>7. Engineering lessons (the unglamorous half)</h2>
 <ul>
 <li><strong>Container, not venv</strong> — NeMo AutoModel’s torch/triton graph wouldn’t converge in pip; the
 NGC image via <code>podman-hpc</code> was the stable path.</li>
@@ -143,6 +167,11 @@ NGC image via <code>podman-hpc</code> was the stable path.</li>
 40 GB default.</li>
 <li><strong>Grader isolation is a dial</strong> — <code>python -I</code> strips the <code>PYTHONPATH</code>
 that exposes pyROOT; the ROOT container relaxes it while the temp-dir cwd still blocks repo imports.</li>
+<li><strong>Real files need staging</strong> — the Open Data files are owned by another user and unreadable
+inside the container’s user namespace; copy the small test files to scratch first. (And never name a script
+<code>inspect.py</code> — it shadows stdlib and numpy circular-imports.)</li>
+<li><strong>Long completions OOM</strong> — the full real-data selection code is far longer than any synthetic
+task; it overflowed 80 GB at batch 4, so drop to batch 2 (the extra gradient steps were a bonus).</li>
 <li><strong>Per-job probe files</strong> — two concurrent probes sharing one <code>probe.jsonl</code> silently
 made a capability probe re-run the trust set.</li>
 <li><strong>Right-size walltime</strong> — 2-epoch 14B runs finish in ~35 min; a 4 h request strangled

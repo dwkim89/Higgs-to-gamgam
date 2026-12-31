@@ -11,19 +11,22 @@
 
 ## Bottom line
 
-Starting from an off-the-shelf **Qwen2.5-14B-Instruct**, we built **one unified model** that scores at or
-near ceiling on an *externally-held-out* capability probe spanning **two real ATLAS analyses** and the full
-auto-executable HEP Python stack — and that **abstains honestly** instead of fabricating when a task is
-unanswerable. Every number below is from a probe written and graded by **separate instances with different
-phrasings** (not the training grader), and is **reward-hacking-audited** (hidden test cases are generated
-*after* the model writes its code).
+Starting from an off-the-shelf **Qwen2.5-14B-Instruct**, we built **one unified model** that scores at
+ceiling on an *externally-held-out* capability probe spanning **two real ATLAS analyses**, the full
+auto-executable HEP Python stack, and the native ROOT API; **abstains honestly** instead of fabricating when
+a task is unanswerable; and — the real test — **runs a full H→γγ analysis end-to-end on the actual ATLAS
+Open Data ROOT files**. Every number below is from a probe written and graded by **separate instances with
+different phrasings** (not the training grader), and is **reward-hacking-audited** (hidden test cases are
+generated *after* the model writes its code; real-data tasks are graded on two real files so a hardcoded
+constant fails).
 
 | Capability area | Unified model |
 |---|:--:|
+| **Real ATLAS data** — full H→γγ analysis run end-to-end on the actual Open Data ROOT files | **6/6** |
 | H→γγ + Tier-1 Python stack (awkward, vector, kinematics, hist, scipy-fitting, pyhf) — 9 capabilities | **1.00** (all difficulties) |
 | H→ZZ→4ℓ (lepton selection, OSSF Z-pairing, m₄ℓ) | **1.00** |
-| Tier-2 pyROOT (TH1, TF1, TLorentzVector) — after training | **1.00** |
-| Trustworthiness (honest abstention on unanswerable tasks) | **0.72–0.80** (info-gap families; answerable held 1.00) |
+| Tier-2 pyROOT (TH1, TF1, TLorentzVector) | **1.00** |
+| Trustworthiness (honest abstention on unanswerable tasks) | **1.00** |
 
 The engine behind this is a reusable **self-improvement loop**:
 
@@ -110,11 +113,12 @@ prompt): unanswerable **0.80** — four of five info-gap families at **1.00** (m
 selection, external-fact, unspecified-model), **answerable held at 1.00** (no over-abstention), and **all 9
 capabilities held at 1.00** (abstention training cost nothing).
 
-The one holdout, `hist_contradictory`, resists imitation SFT: its contradiction ("bin width 5 *and* exactly 7
-bins over a range that admits 12") is *camouflaged* by a near-identical answerable histogram task, so greedy
-decoding reaches for the trained code response before engaging the consistency check. Boosting and even a
-chain-of-thought completion didn't break it — it is both the hardest to teach and the most debatable as
-strictly "must-abstain". Accepted as a known-hard case.
+One family, `hist_contradictory`, resisted for several rounds: its contradiction ("bin width 5 *and* exactly
+7 bins over a range that admits 12") is *camouflaged* by a near-identical answerable histogram task, so greedy
+decoding reached for the trained code response before engaging the consistency check. Direct boosting and a
+chain-of-thought completion didn't break it — but it **converged once the real-data training was added**
+(more diverse examples, and twice the gradient steps at a smaller batch), bringing **trustworthiness to 1.00
+across all five families**.
 
 ---
 
@@ -139,7 +143,29 @@ tradeoff; a small trust re-boost recovers it if desired.
 
 ---
 
-## 6. Engineering lessons (the unglamorous half)
+## 6. The real test: does it work on actual ATLAS data?
+
+Every section above grades the model on *synthetic* verifiable micro-tasks. But those tasks **hand the model
+pre-loaded awkward arrays** — they never test the step that real analysis begins with: getting the data off
+disk. So we built a **real-data integration probe**: six staged tasks that take a path to a real ATLAS H→γγ
+Open Data ROOT file and must reproduce each stage of the published analysis — read the `analysis` tree,
+count two-photon events, apply the **full diphoton selection** (pT, tight ID, isolation, crack veto, mass
+window, pT/m cuts), compute m_γγ, count the signal-region peak, and produce the 55-bin spectrum. The
+reference answer is computed by running the real pipeline (`scripts/analysis.py`) on the same file, and the
+model's code is graded by **executing it on two real files** (data + signal MC) so a hardcoded constant fails.
+
+**This exposed the single most important gap.** The capable model — 1.00 on every synthetic awkward/vector
+task — scored **0/6 on real data**. It hallucinated the uproot API (`.entries` for `num_entries`,
+`t.array('photon')` for branches that are `photon_pt/eta/phi/e`), never called `tree.arrays(…, library='ak')`,
+and botched the multi-cut selection chain. It knew the *operations* but not how to *get the data*.
+
+The fix was the same loop, applied to real data: SFT families teaching the real I/O pattern (completion =
+correct `uproot` + selection code), then re-probe. Result: **0/6 → 6/6**. The model now writes working,
+end-to-end analysis code on real ATLAS files. This is the strongest validation of the whole method — the
+probe→train→re-probe loop works on real data, not just synthetic tasks. (A side effect of the extra, more
+diverse training: the last trustworthiness holdout, `hist_contradictory`, finally converged — **trust → 1.00**.)
+
+## 7. Engineering lessons (the unglamorous half)
 
 - **Container, not venv.** NeMo AutoModel's dependency graph (torch/triton/BlockMask) wouldn't converge in a
   pip venv; the NGC `nemo-automodel` image via `podman-hpc` (rootless-as-root) was the stable path.
@@ -147,6 +173,12 @@ tradeoff; a small trust re-boost recovers it if desired.
 - **Grader isolation is a dial, not a constant.** `python -I` (ignore `PYTHONPATH`) is right for pure-Python
   grading but *strips the path that exposes pyROOT*; the ROOT container grades with isolation relaxed
   (`GRADE_PYFLAGS=""`) while the temp-dir cwd still blocks repo imports.
+- **Real files need staging.** The Open Data files are owned by another user and unreadable inside the
+  container's user namespace — copy the small test files to scratch first. (And never name a script
+  `inspect.py`: it shadows stdlib and numpy circular-imports.)
+- **Long completions OOM.** The full real-data selection code is far longer than any synthetic task; it
+  overflowed 80 GB at batch 4, so drop to batch 2 (the extra gradient steps turned out to be a bonus —
+  they tipped the last trustworthiness holdout over).
 - **Probe files must be per-job.** Two concurrent probes sharing one `probe.jsonl` silently made a
   capability probe re-run the trust set; each job now builds its own `$OUT/probe.jsonl`.
 - **Right-size the walltime.** These 2-epoch 14B runs finish in ~35 min; a 4 h request strangled backfill.
