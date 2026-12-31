@@ -165,7 +165,30 @@ end-to-end analysis code on real ATLAS files. This is the strongest validation o
 probe→train→re-probe loop works on real data, not just synthetic tasks. (A side effect of the extra, more
 diverse training: the last trustworthiness holdout, `hist_contradictory`, finally converged — **trust → 1.00**.)
 
-## 7. Engineering lessons (the unglamorous half)
+## 7. Generalization: can it do a *new* analysis?
+
+Passing the trained real-data pipeline (6/6) is not the same as generalizing to a *new* question. We measured
+this with **held-out tasks** — new observables on the same real files that the model was **never trained on**
+(a new variable, a new mass window, a fit endpoint). The honest baseline: **1/4**. The model always got the
+I/O and selection right, but fell back to trained completions or made one-line library-idiom slips on the
+unfamiliar final step.
+
+**What did *not* fix it:** an **agentic run-and-fix loop** (generate → execute → feed back the error → revise).
+Across five designs (imperative, error-only, sampled, fresh-context, up to 5 iterations) it stayed at ~1/4.
+The loop surfaced the real errors, but a 14B model given `AttributeError: no field named 'mean'` repeatedly
+still regenerated `.mean()` — its parametric repair on library idioms is too weak, and over-eager variants
+regressed working code. Inference-time repair is not the lever at this scale.
+
+**What *did* fix it: breadth.** Training the model on a *different* set of analyses — the lepton/jet/MET
+observables of the W/Z/top/WW/WZ/ZZ final states — lifted H→γγ held-out generalization **1/4 → 3/4**,
+fixing the exact two tasks the agentic loop could not. Teaching more *kinds* of analysis made the model a
+better generalist on an analysis it already knew, at zero cost to prior capabilities (9/9 held at 1.00, the
+H→γγ pipeline held at 6/6) and while learning the new observables **0/10 → 10/10**. The lesson is the headline
+of this whole project: **the route to a model that runs analysis on new data is breadth of coverage, not
+cleverer inference** — and the probe→train→re-probe loop scales to deliver it across the full ATLAS Open Data
+analysis suite.
+
+## 8. Engineering lessons (the unglamorous half)
 
 - **Container, not venv.** NeMo AutoModel's dependency graph (torch/triton/BlockMask) wouldn't converge in a
   pip venv; the NGC `nemo-automodel` image via `podman-hpc` (rootless-as-root) was the stable path.

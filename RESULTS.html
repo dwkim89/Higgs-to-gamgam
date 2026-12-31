@@ -159,7 +159,27 @@ the real I/O pattern, then re-probe — took it <strong>0/6 → 6/6</strong>. Th
 method: it works on real data, not just synthetic tasks. (A side effect of the extra, more diverse training:
 the last trustworthiness holdout finally converged — trust → 1.00.)</p>
 
-<h2>7. Engineering lessons (the unglamorous half)</h2>
+<h2>7. Generalization: can it do a <em>new</em> analysis?</h2>
+<p>Passing the trained real-data pipeline (6/6) is not the same as generalizing to a <em>new</em> question. We
+measured this with <strong>held-out tasks</strong> — new observables on the same real files, never trained.
+Baseline: <strong>1/4</strong>. The model always got the I/O and selection right but slipped on the unfamiliar
+final step.</p>
+<table>
+<tr><th>Approach to close the held-out gap</th><th class="n">H→γγ held-out</th></tr>
+<tr><td>baseline (one-shot)</td><td class="n"><span class="partial">1/4</span></td></tr>
+<tr><td>agentic run-and-fix loop (5 designs, up to 5 iters)</td><td class="n"><span class="partial">1/4</span></td></tr>
+<tr><td><strong>breadth</strong> — train on the lepton analyses (W/Z/top/WW/WZ/ZZ)</td><td class="n"><span class="score">3/4</span></td></tr>
+</table>
+<p>The <strong>agentic loop did not help</strong>: it surfaced the real errors, but a 14B model given
+<code>AttributeError: no field named 'mean'</code> repeatedly still regenerated <code>.mean()</code> — its
+parametric repair on library idioms is too weak, and over-eager variants regressed working code. Inference-time
+repair is not the lever at this scale. <strong>Breadth was</strong>: training on a <em>different</em> set of
+analyses lifted H→γγ held-out generalization <strong>1/4 → 3/4</strong>, fixing the exact tasks the loop could
+not — while learning the new observables <strong>0/10 → 10/10</strong> and holding every prior capability
+(9/9 at 1.00, H→γγ pipeline 6/6). The headline of the project: <strong>the route to a model that runs analysis
+on new data is breadth of coverage, not cleverer inference.</strong></p>
+
+<h2>8. Engineering lessons (the unglamorous half)</h2>
 <ul>
 <li><strong>Container, not venv</strong> — NeMo AutoModel’s torch/triton graph wouldn’t converge in pip; the
 NGC image via <code>podman-hpc</code> was the stable path.</li>
