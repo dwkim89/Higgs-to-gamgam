@@ -1,0 +1,36 @@
+{
+ "v23": {
+  "overall": 0.0,
+  "by_capability": {
+   "an_4l": 0.0,
+   "an_hww": 0.0,
+   "an_wz": 0.0,
+   "an_top": 0.0,
+   "an_tau": 0.0,
+   "an_boosted": 0.0,
+   "an_gen": 0.0,
+   "an_susy": 0.0
+  },
+  "by_seen": {
+   "True": NaN,
+   "False": 0.0
+  }
+ },
+ "v33": {
+  "overall": 0.9375,
+  "by_capability": {
+   "an_4l": 1.0,
+   "an_hww": 1.0,
+   "an_wz": 1.0,
+   "an_top": 1.0,
+   "an_tau": 1.0,
+   "an_boosted": 1.0,
+   "an_gen": 0.8,
+   "an_susy": 1.0
+  },
+  "by_seen": {
+   "True": NaN,
+   "False": 0.9375
+  }
+ }
+}
