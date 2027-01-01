@@ -416,6 +416,19 @@ if TRUST:
         for _k in range(_bst):
             reg(_nm + ("" if _k == 0 else f"_{_k}"), "trust", _df, _phr, _FNV(*_fns), _abstain(_rsn, _think))
 
+# varied phrasings/formats for the real-data code families, so the model learns each task's *characteristics*
+# rather than one template (the same principle MORE_PHRASES applies to the H->yy families). 7 framings; index 2
+# stays the test-reserved variant, leaving 6 distinct training phrasings x 6 WRAPS wrappers per family.
+def _ANAPHR(desc, sig, ctx):
+    s = " Signature: `" + sig + "`."; d = desc; dl = d[0].lower() + d[1:]
+    return [d + s,
+            "Implement this function. " + d + s,
+            "Python task (" + ctx + ") — " + d + s,
+            "For a physics analysis on the ATLAS Open Data, " + dl + s,
+            "Write a single self-contained Python function. " + d + s,
+            d + " Return only the function." + s,
+            "A physicist needs this on the " + ctx + ": " + dl + s]
+
 # ---------------- Tier-2 pyROOT (SFT only: completion is the correct ROOT code; ROOT isn't importable at
 # gen time, so these use a 'skip' grader. Real execution grading happens in the ROOT-container probe). ----------------
 if os.environ.get("ROOT", "0") == "1":
@@ -436,13 +449,12 @@ if os.environ.get("ROOT", "0") == "1":
 if os.environ.get("REALDATA", "0") == "1":
     sys.path.insert(0, str(pathlib.Path(__file__).parent / "probe"))
     from families_realdata import REALDATA as _RD
-    _rdboost = {"rd_selection": int(os.environ.get("RD_BOOST", "3")), "rd_histogram": 2, "rd_myy_mean": 2, "rd_peak": 2}
+    # balanced to ~750 rows (match the lepton/analyses domains so H->yy real-data isn't diluted)
+    _rdboost = {"rd_selection": int(os.environ.get("RD_BOOST", "4")), "rd_histogram": 3, "rd_myy_mean": 2, "rd_peak": 2, "rd_count": 2, "rd_twophoton": 2}
     for _f in _RD:
         if _f.get("held_out"):   # generalization probe tasks: never trained (leakage control)
             continue
-        _sig = " Signature: `" + _f['sig'] + "`."
-        _phr = [_f['desc'] + _sig, "Implement this function. " + _f['desc'] + _sig,
-                "Python task (real ATLAS Open Data ROOT file) — " + _f['desc'] + _sig]
+        _phr = _ANAPHR(_f['desc'], _f['sig'], "real ATLAS Open Data ROOT file")
         _mk = lambda fw: (lambda p: (f"```python\n{fw['src'](p)}\n```", dict(kind="skip")))
         for _k in range(_rdboost.get(_f['name'], 1)):
             reg("rdio_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), "realdata", _f['difficulty'],
@@ -453,13 +465,12 @@ if os.environ.get("REALDATA", "0") == "1":
 if os.environ.get("LEPTON", "0") == "1":
     sys.path.insert(0, str(pathlib.Path(__file__).parent / "probe"))
     from families_lepton import LEPTON as _LF
-    _lboost = {"ossf_z": 2, "lep_selection": 2, "mt_w": 2}   # the harder combinatoric/selection ones
+    # balanced to ~800 rows across the lepton families
+    _lboost = {"ossf_z": 2, "lep_selection": 2, "mt_w": 2, "dilepton_mass": 2, "n_bjets": 2, "ht_jets": 2}
     for _f in _LF:
         if _f.get("held_out"):
             continue
-        _sig = " Signature: `" + _f['sig'] + "`."
-        _phr = [_f['desc'] + _sig, "Implement this function. " + _f['desc'] + _sig,
-                "Python task (real ATLAS Open Data lepton ntuple) — " + _f['desc'] + _sig]
+        _phr = _ANAPHR(_f['desc'], _f['sig'], "ATLAS Open Data lepton ntuple")
         _mk = lambda fw: (lambda p: (f"```python\n{fw['src'](p)}\n```", dict(kind="skip")))
         for _k in range(_lboost.get(_f['name'], 1)):
             reg("lep_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), "lepton", _f['difficulty'],
@@ -474,9 +485,7 @@ if os.environ.get("ANALYSES", "0") == "1":
     for _f in _AF:
         if _f.get("held_out"):
             continue
-        _sig = " Signature: `" + _f['sig'] + "`."
-        _phr = [_f['desc'] + _sig, "Implement this function. " + _f['desc'] + _sig,
-                "Python task (real ATLAS Open Data ntuple) — " + _f['desc'] + _sig]
+        _phr = _ANAPHR(_f['desc'], _f['sig'], "ATLAS Open Data ntuple")
         _mk = lambda fw: (lambda p: (f"```python\n{fw['src'](p)}\n```", dict(kind="skip")))
         for _k in range(_aboost.get(_f['name'], 1)):
             reg("an_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), "analyses", _f['difficulty'],
