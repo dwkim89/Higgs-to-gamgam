@@ -449,8 +449,8 @@ if os.environ.get("ROOT", "0") == "1":
 if os.environ.get("REALDATA", "0") == "1":
     sys.path.insert(0, str(pathlib.Path(__file__).parent / "probe"))
     from families_realdata import REALDATA as _RD
-    # balanced to ~750 rows (match the lepton/analyses domains so H->yy real-data isn't diluted)
-    _rdboost = {"rd_selection": int(os.environ.get("RD_BOOST", "4")), "rd_histogram": 3, "rd_myy_mean": 2, "rd_peak": 2, "rd_count": 2, "rd_twophoton": 2}
+    # balanced to 800 rows / 11 families == lepton & analyses domains (16 boost-units x 50 rows); 5 of 11 boosted
+    _rdboost = {"rd_selection": 2, "rd_histogram": 2, "rd_deltar_gg": 2, "rd_myy_mean": 2, "rd_sum_et": 2}
     for _f in _RD:
         if _f.get("held_out"):   # generalization probe tasks: never trained (leakage control)
             continue

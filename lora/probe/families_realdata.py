@@ -69,6 +69,40 @@ fam(name="rd_histogram", capability="rd_spectrum", difficulty="hard", fns=["myy_
     src=lambda p: (f"def {p['fn']}(path):\n" + _SEL +
                    "    import numpy as np\n    h, _ = np.histogram(msel, bins=np.arange(105, 160.1, 1.0))\n    return [int(c) for c in h]\n"))
 
+# ---- extra H->yy observable TYPES (trained): broaden the domain's diversity to match lepton/analyses, so the
+# model abstracts "H->yy real-data observable" and generalizes to the held-out ones. Distinct from the held-out
+# lead-pt / lead-eta / fit / sideband probes. All reuse the validated selection (_SEL -> p, ok). ----
+fam(name="rd_sublead_pt", capability="rd_kin", difficulty="medium", rtol=1e-3, fns=["mean_sublead_pt", "avg_subleading_photon_pt", "sublead_pt_mean"],
+    sig="{fn}(path)",
+    desc="Using uproot, awkward and vector, `{fn}(path)` applies " + _SELSPEC + " Then it returns the mean transverse momentum (photon_pt) of the SUBLEADING photon (index 1) over the selected events, as a float.",
+    src=lambda p: f"def {p['fn']}(path):\n" + _SEL + "    return float(ak.mean(p['photon_pt'][ok][:, 1]))\n")
+
+fam(name="rd_deltar_gg", capability="rd_kin", difficulty="hard", rtol=1e-3, fns=["mean_deltar_gg", "avg_diphoton_deltar", "deltar_gg_mean"],
+    sig="{fn}(path)",
+    desc="Using uproot, awkward, vector and numpy, `{fn}(path)` applies " + _SELSPEC + " Then it returns the mean angular separation deltaR = sqrt(deta^2 + dphi^2) between the two photons (dphi wrapped into (-pi, pi]) over the selected events, as a float.",
+    src=lambda p: (f"def {p['fn']}(path):\n" + _SEL +
+                   "    e = p['photon_eta'][ok]; ph = p['photon_phi'][ok]\n"
+                   "    dphi = (ph[:, 0] - ph[:, 1] + np.pi) % (2*np.pi) - np.pi\n"
+                   "    return float(ak.mean(np.sqrt((e[:, 0] - e[:, 1])**2 + dphi**2)))\n"))
+
+fam(name="rd_dphi_gg", capability="rd_kin", difficulty="medium", rtol=1e-3, fns=["mean_dphi_gg", "avg_diphoton_dphi", "dphi_gg_mean"],
+    sig="{fn}(path)",
+    desc="Using uproot, awkward, vector and numpy, `{fn}(path)` applies " + _SELSPEC + " Then it returns the mean absolute azimuthal separation |dphi| between the two photons (wrapped into (-pi, pi]) over the selected events, as a float.",
+    src=lambda p: (f"def {p['fn']}(path):\n" + _SEL +
+                   "    ph = p['photon_phi'][ok]\n"
+                   "    dphi = (ph[:, 0] - ph[:, 1] + np.pi) % (2*np.pi) - np.pi\n"
+                   "    return float(ak.mean(abs(dphi)))\n"))
+
+fam(name="rd_deta_gg", capability="rd_kin", difficulty="medium", rtol=1e-3, fns=["mean_deta_gg", "avg_diphoton_abs_deta", "deta_gg_mean"],
+    sig="{fn}(path)",
+    desc="Using uproot, awkward and vector, `{fn}(path)` applies " + _SELSPEC + " Then it returns the mean absolute pseudorapidity gap |eta1 - eta2| between the two photons over the selected events, as a float.",
+    src=lambda p: f"def {p['fn']}(path):\n" + _SEL + "    e = p['photon_eta'][ok]\n    return float(ak.mean(abs(e[:, 0] - e[:, 1])))\n")
+
+fam(name="rd_sum_et", capability="rd_kin", difficulty="medium", rtol=1e-3, fns=["mean_sum_et", "avg_scalar_photon_pt", "sum_et_mean"],
+    sig="{fn}(path)",
+    desc="Using uproot, awkward and vector, `{fn}(path)` applies " + _SELSPEC + " Then it returns the mean scalar sum of the two photons' transverse momenta (photon_pt[0] + photon_pt[1]) over the selected events, as a float.",
+    src=lambda p: f"def {p['fn']}(path):\n" + _SEL + "    pt = p['photon_pt'][ok]\n    return float(ak.mean(pt[:, 0] + pt[:, 1]))\n")
+
 # ---- HELD-OUT generalization tasks: never trained (gen_data skips held_out=True). Same selection, but NEW
 # questions the model never saw -- a new observable, a new mass window, a fit endpoint. The score on these is
 # the honest measure of whether the model generalizes its learned I/O + operations to a fresh analysis ask. ----

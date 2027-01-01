@@ -30,10 +30,10 @@ fam(name="an_ditau_mass", capability="an_tau", difficulty="hard", rtol=1e-3, fns
         "    T = ak.zip({'pt': a['tau_pt'], 'eta': a['tau_eta'], 'phi': a['tau_phi'], 'E': a['tau_e']}, with_name='Momentum4D')\n"
         "    return float(ak.mean((T[:, 0] + T[:, 1]).mass))\n")
 
-fam(name="an_tau_count", capability="an_tau", difficulty="easy", fns=["n_tight_tau_events", "count_two_tight_taus", "n_2tighttau"],
+fam(name="an_tau_count", capability="an_tau", difficulty="easy", fns=["n_tight_taus", "count_tight_taus", "total_tight_taus"],
     sig="{fn}(path)",
-    desc="Z->tautau: using uproot and awkward, `{fn}(path)` returns the number of events (int) with at least two taus passing tau_isTight (tau_isTight is 1 for tight taus).",
-    src=lambda p: f"def {p['fn']}(path):\n" + _LD + "    return int(ak.sum(ak.sum(a['tau_isTight'] == 1, axis=1) >= 2))\n")
+    desc="Z->tautau: using uproot and awkward, `{fn}(path)` returns the total number of tight taus (tau_isTight == 1) summed over all events in the 'analysis' tree, as an int.",
+    src=lambda p: f"def {p['fn']}(path):\n" + _LD + "    return int(ak.sum(ak.sum(a['tau_isTight'] == 1, axis=1)))\n")
 
 # ---------------- Z'->ttbar boosted (large-R jets) ----------------
 fam(name="an_largeR_mass", capability="an_boosted", difficulty="medium", rtol=1e-3, fns=["mean_largeR_mass", "avg_leading_largeRjet_mass", "largeR_mass_mean"],
