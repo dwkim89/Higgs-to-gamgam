@@ -25,10 +25,13 @@ HARD_ONLY = os.environ.get("HARD_ONLY", "1") == "1"  # GRPO on the hard families
 REPLAY_FRAC = env("REPLAY_FRAC", 0.0)   # mix this fraction of non-hard rows back in; with beta>0 the KL leash anchors them to SFT (anti-forgetting)
 SFT_ADAPTER = os.environ.get("SFT_ADAPTER", "")
 HARD_FAMS = {"sig_asimov", "mu", "ndf", "chi2_verdict", "c_awk", "c_polyfit"}
+if os.environ.get("FOM_ONLY", "0") == "1":   # focus GRPO on the FOM objective; REPLAY_FRAC mixes solved families back as KL-anchored retention
+    HARD_FAMS = {"fom_hyy"}
 
 rows = [json.loads(l) for l in open(RUN / "data/train.jsonl")]
 if HARD_ONLY:
-    hard = [r for r in rows if r["family"] in HARD_FAMS or r["family"].startswith("fw_")]  # H->yy hard + framework families
+    _fw = os.environ.get("FOM_ONLY", "0") != "1"   # FOM_ONLY: only fom_hyy is "hard"; framework families go to the replay pool instead
+    hard = [r for r in rows if r["family"] in HARD_FAMS or (_fw and r["family"].startswith("fw_"))]  # H->yy hard + framework families
     if REPLAY_FRAC > 0:  # replay a sample of the already-solved families so the KL penalty holds them near SFT
         other = [r for r in rows if r["family"] not in HARD_FAMS]
         random.Random(SEED).shuffle(other); hard += other[:int(len(hard) * REPLAY_FRAC)]
@@ -52,13 +55,20 @@ if SFT_ADAPTER:
 else:                                    # no SFT adapter (e.g. loop smoke): fresh LoRA on the raw base
     policy = AutoModelForCausalLM.from_pretrained(model, torch_dtype=torch.bfloat16)
 
+from transformers import TrainerCallback
+class StreamRewards(TrainerCallback):   # append each step's metrics so a walltime timeout still leaves the trajectory
+    def on_log(self, args, state, control, logs=None, **kw):
+        if logs and "reward" in logs:
+            with open(RUN / "reward_log.jsonl", "a") as f:
+                f.write(json.dumps({"step": state.global_step, **{k: logs[k] for k in ("reward", "reward_std", "loss", "kl") if k in logs}}) + "\n")
+
 cfg = GRPOConfig(output_dir=str(RUN / "trainer"), num_generations=G, max_completion_length=320,
                  temperature=TEMP, beta=BETA, learning_rate=LR,
                  per_device_train_batch_size=PER_DEVICE, gradient_accumulation_steps=GRAD_ACCUM,
                  max_steps=MAX_STEPS, bf16=True, logging_steps=1, save_strategy="no", report_to="none", seed=SEED,
                  gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False})
 tr = GRPOTrainer(model=policy, reward_funcs=[grade_reward], args=cfg, train_dataset=ds,
-                 processing_class=tok, peft_config=peft_cfg)
+                 processing_class=tok, peft_config=peft_cfg, callbacks=[StreamRewards()])
 t0 = time.time(); tr.train()
 tr.model.save_pretrained(RUN / "adapter"); tok.save_pretrained(RUN / "adapter")
 if SFT_ADAPTER:   # evaluate.py loads config['model'] as the base: make it the SFT-merged model (base off = SFT, on = GRPO)

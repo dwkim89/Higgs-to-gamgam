@@ -39,6 +39,10 @@ $PYBIN lora/gen_data.py        2>&1 | tee "$RUN/gen.log" | grep -E "n_train|Erro
 $PYBIN lora/grpo/grpo_train.py > "$RUN/train.log" 2>&1
 [ -e "$RUN/adapter/adapter_model.safetensors" ] || { echo "no GRPO adapter produced"; tail -25 "$RUN/train.log"; exit 1; }
 echo "GRPO adapter saved -> $RUN/adapter"
+if [ "${FOM_ONLY:-0}" = "1" ]; then   # standard evaluate.py can't grade kind=fom; measure achieved Z here (GPU available)
+  echo "=== FOM eval: achieved Z vs standard 6.15 ==="
+  $PYBIN "$SCRATCH/fom_eval.py" 2>&1 | tee "$RUN/fom_eval.log" | grep -E "Z=|BEST|reference" || true
+fi
 [ "${SKIP_EVAL:-0}" = "1" ] && { echo "SKIP_EVAL=1: stopping before eval"; grep -oE "reward [0-9.]+" "$RUN/train.log" | tail -1; exit 0; }
 
 $PYBIN lora/evaluate.py        > "$RUN/eval.log" 2>&1

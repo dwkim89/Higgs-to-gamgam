@@ -491,6 +491,39 @@ if os.environ.get("ANALYSES", "0") == "1":
             reg("an_" + _f['name'] + ("" if _k == 0 else f"_{_k}"), "analyses", _f['difficulty'],
                 _phr, (lambda fw: lambda r: dict(fn=r.choice(fw['fns']), seed=r.randrange(10**6)))(_f), _mk(_f))
 
+# ---------------- figure-of-merit OPTIMIZATION (GRPO/RLVR, continuous reward). The model writes a selection
+# function and is rewarded by the significance Z=S/sqrt(B) it achieves on cached H->yy signal+background MC
+# (reward.py kind="fom"). This is Mode-2: not "apply the standard recipe" but "find cuts that beat it". ----------------
+if os.environ.get("FOM", "0") == "1":
+    _FOM_KEYS = ("pt1, pt2 (leading/subleading photon ET in GeV), eta1, eta2 (leading/subleading photon eta), "
+                 "mass (diphoton invariant mass in GeV), tightID1, tightID2 (bool, photon passes tight ID), "
+                 "iso1, iso2 (bool, photon passes LooseIso)")
+    _FOM_CONTRACT = (" Write `def select(d):` where d is a dict of keys: " + _FOM_KEYS + ". "
+                     "IMPORTANT: every value is a FLAT 1-D numpy array with ONE entry per diphoton candidate (NOT per-event, "
+                     "NOT jagged). The two photons are ALREADY split into the leading (*1) and subleading (*2) keys, so use "
+                     "them directly, e.g. `d['eta1']`, `d['pt2']` -- never index a photon axis like `[:, 0]`. "
+                     "Return a boolean numpy array (same length as d['mass']) that is True for candidates you keep. "
+                     "You may `import numpy as np`. The 120-130 GeV counting window is fixed and applied for you; "
+                     "you optimize only the selection cuts. Put the function in one ```python code block.")
+    _FOM_PHR = [
+        "Design a diphoton selection that maximizes the expected H->gamma gamma discovery significance Z = S/sqrt(B)." + _FOM_CONTRACT,
+        "Find the photon cuts that give the best signal significance S/sqrt(B) for H->yy in the 120-130 GeV peak region." + _FOM_CONTRACT,
+        "Optimize the event selection to maximize Z = S/sqrt(B) for the H->gamma gamma search." + _FOM_CONTRACT,
+        "We want the most significant H->yy excess we can get. Choose selection cuts that maximize S/sqrt(B)." + _FOM_CONTRACT,
+        "Write a selection that best separates H->gamma gamma signal from the diphoton continuum (maximize S/sqrt(B))." + _FOM_CONTRACT,
+        "Tune the diphoton selection for maximum discovery significance Z = S/sqrt(B) in the signal window." + _FOM_CONTRACT,
+    ]
+    _FOM_REF = ("The standard recipe is a sensible starting point; tune the thresholds to push S/sqrt(B) higher.\n"
+                "```python\nimport numpy as np\ndef select(d):\n"
+                "    ae1, ae2 = np.abs(d['eta1']), np.abs(d['eta2'])\n"
+                "    crack = ~((ae1 > 1.37) & (ae1 < 1.52)) & ~((ae2 > 1.37) & (ae2 < 1.52))\n"
+                "    return ((d['tightID1'] > 0.5) & (d['tightID2'] > 0.5) & (d['iso1'] > 0.5) & (d['iso2'] > 0.5)\n"
+                "            & (d['pt1'] > 35) & (d['pt2'] > 25) & crack\n"
+                "            & (d['pt1'] / d['mass'] > 0.35) & (d['pt2'] / d['mass'] > 0.25))\n```")
+    reg("fom_hyy", "fom", "hard", _FOM_PHR,
+        lambda r: dict(seed=r.randrange(10**9)),          # distinct rows; the task itself is fixed (one objective)
+        lambda p: (_FOM_REF, dict(kind="fom")), ood=True)
+
 WRAPS = [lambda q: q, lambda q: "Quick question: " + q, lambda q: q + " Show the formula you use.",
          lambda q: "For the H->yy analysis: " + q, lambda q: q + " Keep it short.", lambda q: "Can you help? " + q]
 

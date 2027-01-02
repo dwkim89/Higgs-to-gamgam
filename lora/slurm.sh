@@ -34,4 +34,5 @@ podman-hpc run --rm --gpu \
   -e SFT_ADAPTER="${SFT_ADAPTER:-}" -e G="${G:-8}" -e PER_DEVICE="${PER_DEVICE:-8}" -e MAX_STEPS="${MAX_STEPS:-300}" \
   -e TEMP="${TEMP:-0.9}" -e BETA="${BETA:-0.0}" -e MAX_PROMPTS="${MAX_PROMPTS:-0}" -e SKIP_EVAL="${SKIP_EVAL:-0}" \
   -e HARD_TRAIN="${HARD_TRAIN:-1}" -e HARD_ONLY="${HARD_ONLY:-1}" -e REPLAY_FRAC="${REPLAY_FRAC:-0.0}" -e FRAMEWORK="${FRAMEWORK:-0}" -e H4L="${H4L:-0}" -e TRUST="${TRUST:-0}" -e ROOT="${ROOT:-0}" -e REALDATA="${REALDATA:-0}" -e LEPTON="${LEPTON:-0}" -e ANALYSES="${ANALYSES:-0}" \
+  -e FOM="${FOM:-0}" -e FOM_ONLY="${FOM_ONLY:-0}" -e FOM_CACHE="${FOM_CACHE:-$SCRATCH/hyy_reftest/files/fom_cache.npz}" -e GRADE_PYFLAGS="${GRADE_PYFLAGS:--I}" \
   "$IMAGE" bash "$RUN_SCRIPT"
